@@ -64,6 +64,43 @@ window.MiniArcadeGames.snake = {
         </p>
     `,
 
+    getInstructions() {
+        const isEn =
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.getLanguage === "function" &&
+            window.MiniArcadeI18n.getLanguage() === "en";
+
+        if (isEn) {
+            return `
+        <p><strong>Objective</strong></p>
+
+        <p>
+            Guide the snake to eat the red food.
+            Each food eaten awards 10 points
+            and makes the snake grow longer.
+        </p>
+
+        <p><strong>Controls</strong></p>
+
+        <ul>
+            <li>↑ ↓ ← →: Move</li>
+            <li>W A S D: Move</li>
+            <li>Space: Pause / Resume</li>
+            <li>Touch devices: Swipe on the canvas or use the directional buttons below</li>
+        </ul>
+
+        <p><strong>Game Over</strong></p>
+
+        <p>
+            The game ends if you hit the wall
+            or collide with your own body.
+        </p>
+    `;
+        }
+
+        return this.instructions;
+    },
+
     /**
      * 啟動遊戲
      *
@@ -71,6 +108,14 @@ window.MiniArcadeGames.snake = {
      * @param {Object} api
      */
     launch(container, api) {
+
+        function isEn() {
+            return (
+                window.MiniArcadeI18n &&
+                typeof window.MiniArcadeI18n.getLanguage === "function" &&
+                window.MiniArcadeI18n.getLanguage() === "en"
+            );
+        }
 
         /* =========================================
            基本設定
@@ -100,7 +145,10 @@ window.MiniArcadeGames.snake = {
 
         wrapper.className = "snake-game";
         touchControls.className = "snake-touch-controls";
-        touchControls.setAttribute("aria-label", "貪吃蛇方向控制");
+        touchControls.setAttribute(
+            "aria-label",
+            isEn() ? "Snake directional controls" : "貪吃蛇方向控制"
+        );
 
         wrapper.appendChild(canvas);
         wrapper.appendChild(touchControls);
@@ -281,8 +329,10 @@ window.MiniArcadeGames.snake = {
                 drawOverlay();
 
                 drawOverlayText(
-                    "遊戲結束",
-                    `得分 ${score} · 按 WASD 重新開始`
+                    isEn() ? "Game Over" : "遊戲結束",
+                    isEn()
+                        ? `Score ${score} · Press WASD to restart`
+                        : `得分 ${score} · 按 WASD 重新開始`
                 );
             }
 
@@ -293,8 +343,8 @@ window.MiniArcadeGames.snake = {
                 drawOverlay();
 
                 drawOverlayText(
-                    "已暫停",
-                    "按空白鍵繼續"
+                    isEn() ? "Paused" : "已暫停",
+                    isEn() ? "Press Space to resume" : "按空白鍵繼續"
                 );
             }
         }
@@ -601,10 +651,10 @@ window.MiniArcadeGames.snake = {
             touchControls.appendChild(button);
         }
 
-        createDirectionButton("↑", "up", "is-up", "向上移動");
-        createDirectionButton("←", "left", "is-left", "向左移動");
-        createDirectionButton("↓", "down", "is-down", "向下移動");
-        createDirectionButton("→", "right", "is-right", "向右移動");
+        createDirectionButton("↑", "up", "is-up", isEn() ? "Move up" : "向上移動");
+        createDirectionButton("←", "left", "is-left", isEn() ? "Move left" : "向左移動");
+        createDirectionButton("↓", "down", "is-down", isEn() ? "Move down" : "向下移動");
+        createDirectionButton("→", "right", "is-right", isEn() ? "Move right" : "向右移動");
 
         function handleCanvasPointerDown(event) {
             if (event.button !== undefined && event.button !== 0) {

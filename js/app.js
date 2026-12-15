@@ -331,6 +331,71 @@
         return key;
     }
 
+    function getCurrentLanguage() {
+        if (
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.getLanguage === "function"
+        ) {
+            return window.MiniArcadeI18n.getLanguage();
+        }
+
+        return "zh-Hant";
+    }
+
+    function getGameName(game) {
+        if (!game) {
+            return "";
+        }
+
+        const key = `game.${game.id}.name`;
+        const translated = t(key);
+        return translated !== key ? translated : game.name || "";
+    }
+
+    function getGameDescription(game) {
+        if (!game) {
+            return "";
+        }
+
+        const key = `game.${game.id}.description`;
+        const translated = t(key);
+        return translated !== key ? translated : game.description || "";
+    }
+
+    function getCategoryLabel(category) {
+        if (typeof category !== "string" || !category.trim()) {
+            return "";
+        }
+
+        const trimmed = category.trim();
+        const key = `category.${trimmed}`;
+        const translated = t(key);
+        return translated !== key ? translated : trimmed;
+    }
+
+    function getGameInstructionsHtml(game) {
+        if (!game) {
+            return "";
+        }
+
+        if (typeof game.getInstructions === "function") {
+            return game.getInstructions();
+        }
+
+        if (game.instructions && typeof game.instructions === "object") {
+            const lang = getCurrentLanguage();
+            return (
+                game.instructions[lang] ||
+                game.instructions["zh-Hant"] ||
+                ""
+            );
+        }
+
+        return typeof game.instructions === "string"
+            ? game.instructions
+            : "";
+    }
+
     /* =========================================
        State
        ========================================= */
@@ -723,7 +788,15 @@
                 renderOfflineStatus();
 
                 if (currentGame) {
+                    if (gameTitle) {
+                        gameTitle.textContent = getGameName(currentGame);
+                    }
                     updateScore(currentScore);
+                }
+
+                if (isInstructionsOpen() && currentGame && instructionsContent) {
+                    instructionsContent.innerHTML =
+                        getGameInstructionsHtml(currentGame);
                 }
 
                 if (isStatsModalOpen()) {
@@ -777,7 +850,7 @@
             if (lastPlayedGame) {
                 continueGameButton.hidden = false;
                 continueGameButton.textContent = t("hero.continueGame", {
-                    name: lastPlayedGame.name
+                    name: getGameName(lastPlayedGame)
                 });
                 continueGameButton.classList.add("primary-button");
                 continueGameButton.classList.remove("secondary-button");
@@ -859,6 +932,9 @@
         }
 
         const searchableParts = [
+            getGameName(game),
+            getGameDescription(game),
+            getCategoryLabel(game.category),
             game.name,
             game.description,
             game.category,
@@ -932,13 +1008,13 @@
                 } else {
                     const firstValue =
                         sortMode === "name"
-                            ? first.game.name
-                            : first.game.category;
+                            ? getGameName(first.game)
+                            : getCategoryLabel(first.game.category);
 
                     const secondValue =
                         sortMode === "name"
-                            ? second.game.name
-                            : second.game.category;
+                            ? getGameName(second.game)
+                            : getCategoryLabel(second.game.category);
 
                     comparison = firstValue.localeCompare(
                         secondValue,
@@ -1009,7 +1085,7 @@
             },
             ...getAvailableCategories().map(category => ({
                 value: category,
-                label: category
+                label: getCategoryLabel(category)
             }))
         ];
 
@@ -1477,6 +1553,8 @@
         const playsLabel = escapeHtml(
             `${t("library.card.plays")} ${t("library.card.playsUnit", { count: playCount })}`
         );
+        const displayName = getGameName(game);
+        const displayDescription = getGameDescription(game);
         const playCta = escapeHtml(t("library.card.play"));
 
         card.innerHTML = `
@@ -1506,10 +1584,10 @@
             </div>
 
             <div class="game-card-content">
-                <h3>${escapeHtml(game.name)}</h3>
+                <h3>${escapeHtml(displayName)}</h3>
 
                 <p>
-                    ${escapeHtml(game.description ?? "")}
+                    ${escapeHtml(displayDescription)}
                 </p>
 
                 <div class="game-card-footer">
@@ -1538,8 +1616,8 @@
         if (favoriteButton) {
             favoriteButton.dataset.favoriteGameId = game.id;
             const favLabel = isFavorited
-                ? t("library.favoriteRemove", { name: game.name })
-                : t("library.favoriteAdd", { name: game.name });
+                ? t("library.favoriteRemove", { name: displayName })
+                : t("library.favoriteAdd", { name: displayName });
             favoriteButton.setAttribute("aria-label", favLabel);
             favoriteButton.setAttribute("title", favLabel);
 
@@ -1767,7 +1845,7 @@
 
         const text = document.createElement("p");
         text.className = "game-loading-text";
-        text.textContent = t("game.loading", { name: gameMeta.name });
+        text.textContent = t("game.loading", { name: getGameName(gameMeta) });
 
         wrapper.appendChild(spinner);
         wrapper.appendChild(text);
@@ -1787,7 +1865,7 @@
 
         const desc = document.createElement("p");
         desc.className = "game-load-error-desc";
-        desc.textContent = t("game.loadErrorDesc", { name: gameMeta.name });
+        desc.textContent = t("game.loadErrorDesc", { name: getGameName(gameMeta) });
 
         const retryButton = document.createElement("button");
         retryButton.type = "button";
@@ -1887,7 +1965,7 @@
         resetNewBestCelebration();
 
         gameTitle.textContent =
-            game.name;
+            getGameName(game);
 
         updateScore(0);
 
@@ -2961,8 +3039,9 @@
        ========================================= */
 
     function showInstructions() {
+        const instructionsHtml = getGameInstructionsHtml(currentGame);
 
-        if (!currentGame || typeof currentGame.instructions !== "string") {
+        if (!currentGame || !instructionsHtml) {
             return;
         }
 
@@ -2976,7 +3055,7 @@
         resetInvalidActionHint();
 
         instructionsContent.innerHTML =
-            currentGame.instructions;
+            instructionsHtml;
 
         instructionsModal.classList.remove("hidden");
         instructionsModal.classList.add(
@@ -3139,7 +3218,7 @@
 
             const nameSpan = document.createElement("span");
             nameSpan.className = "stats-tab-name";
-            nameSpan.textContent = game.name;
+            nameSpan.textContent = getGameName(game);
 
             tab.appendChild(iconSpan);
             tab.appendChild(nameSpan);
@@ -3223,7 +3302,7 @@
             const emptyState = document.createElement("div");
             emptyState.className = "stats-empty-state";
             emptyState.textContent = t("stats.chart.empty", {
-                name: game.name
+                name: getGameName(game)
             });
             statsChartContainer.appendChild(emptyState);
             return;
@@ -3252,7 +3331,7 @@
             viewBox: `0 0 ${width} ${height}`,
             role: "img",
             "aria-label": t("stats.chart.aria", {
-                name: game.name,
+                name: getGameName(game),
                 count: pointsData.length,
                 max: maxScore
             })
@@ -3907,7 +3986,10 @@
 
         if (dailyChallengeHeading) {
             dailyChallengeHeading.textContent = t("daily.heading", {
-                name: challenge.gameName
+                name: getGameName({
+                    id: challenge.gameId,
+                    name: challenge.gameName
+                })
             });
         }
 

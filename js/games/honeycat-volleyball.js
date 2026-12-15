@@ -58,7 +58,61 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         </p>
     `,
 
+    getInstructions() {
+        const isEn =
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.getLanguage === "function" &&
+            window.MiniArcadeI18n.getLanguage() === "en";
+
+        if (isEn) {
+            return `
+        <p><strong>Objective</strong></p>
+
+        <p>
+            Land the honey volleyball on your opponent's side of the beach court to score.
+            Play solo against the CPU (Super Easy / Easy / Normal / Hard / Master) or local 2-player versus;
+            first to reach the target score (5 / 10 / 15 points) wins.
+        </p>
+
+        <p><strong>1P Controls (Left Honeycat)</strong></p>
+
+        <ul>
+            <li>← / → or A / D: Move left / right</li>
+            <li>↑ or W: Jump</li>
+            <li>Space / Enter / Z / F: Dive on the ground, Spike in mid-air</li>
+            <li>Hold directional keys (forward, up, down) while spiking to aim your shot</li>
+            <li>P: Pause / Resume</li>
+        </ul>
+
+        <p><strong>2P Local Controls (Shared Keyboard)</strong></p>
+
+        <ul>
+            <li>1P (Left Honeycat): W A S D to move &amp; jump, F or Space to dive / spike</li>
+            <li>2P (Right Caramel Cat): ↑ ← ↓ → to move &amp; jump, Enter or / to dive / spike</li>
+        </ul>
+
+        <p><strong>Touch Controls</strong></p>
+
+        <p>
+            In 1P mode, use the grouped touch buttons (below the court in portrait, or split on both sides in landscape):
+            left side moves, right side jumps and dives/spikes (supports simultaneous move + jump/spike).
+            Local 2P mode is recommended on a keyboard.
+        </p>
+    `;
+        }
+
+        return this.instructions;
+    },
+
     launch(container, api) {
+        function isEn() {
+            return (
+                window.MiniArcadeI18n &&
+                typeof window.MiniArcadeI18n.getLanguage === "function" &&
+                window.MiniArcadeI18n.getLanguage() === "en"
+            );
+        }
+
         const MODE_SETTING = "miniArcade_honeyCatVolleyball_mode";
         const DIFFICULTY_SETTING =
             "miniArcade_honeyCatVolleyball_difficulty";
@@ -90,6 +144,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         const difficultyPresets = {
             superEasy: {
                 label: "超簡單",
+                labelEn: "Super Easy",
                 speedScale: 0.44,
                 reactionInterval: 0.42,
                 errorRange: 105,
@@ -106,6 +161,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             },
             easy: {
                 label: "輕鬆",
+                labelEn: "Easy",
                 speedScale: 0.72,
                 reactionInterval: 0.18,
                 errorRange: 52,
@@ -122,6 +178,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             },
             normal: {
                 label: "標準",
+                labelEn: "Normal",
                 speedScale: 0.9,
                 reactionInterval: 0.1,
                 errorRange: 24,
@@ -138,6 +195,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             },
             hard: {
                 label: "挑戰",
+                labelEn: "Hard",
                 speedScale: 1.02,
                 reactionInterval: 0.05,
                 errorRange: 8,
@@ -154,6 +212,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             },
             master: {
                 label: "極限",
+                labelEn: "Master",
                 speedScale: 1.06,
                 reactionInterval: 0.025,
                 errorRange: 0,
@@ -207,7 +266,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
         if (!context) {
             throw new Error(
-                "Honeycat Arcade：瀏覽器無法建立蜂蜜貓打排球畫布。"
+                "Honeycat Arcade: Unable to create Honeycat Volleyball canvas."
             );
         }
 
@@ -244,33 +303,33 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
         const modeField = createSelectField(
             "honeyCatVolleyballMode",
-            "模式",
-            "對戰模式",
+            isEn() ? "Mode" : "模式",
+            isEn() ? "Match mode" : "對戰模式",
             [
-                { value: "cpu", text: "單人 vs 電腦" },
-                { value: "pvp", text: "雙人對戰" }
+                { value: "cpu", text: isEn() ? "1P vs CPU" : "單人 vs 電腦" },
+                { value: "pvp", text: isEn() ? "2P Versus" : "雙人對戰" }
             ],
             gameMode
         );
 
         const difficultyField = createSelectField(
             "honeyCatVolleyballDifficulty",
-            "難度",
-            "電腦難度",
+            isEn() ? "Difficulty" : "難度",
+            isEn() ? "CPU difficulty" : "電腦難度",
             Object.entries(difficultyPresets).map(([value, preset]) => ({
                 value,
-                text: preset.label
+                text: isEn() ? preset.labelEn : preset.label
             })),
             difficulty
         );
 
         const targetField = createSelectField(
             "honeyCatVolleyballTarget",
-            "賽制",
-            "目標分數",
+            isEn() ? "Target" : "賽制",
+            isEn() ? "Target score" : "目標分數",
             targetScoreOptions.map(points => ({
                 value: points,
-                text: `${points} 分制`
+                text: isEn() ? `First to ${points}` : `${points} 分制`
             })),
             targetScore
         );
@@ -290,22 +349,33 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         canvas.setAttribute("role", "img");
         canvas.setAttribute(
             "aria-label",
-            "蜂蜜貓打排球沙灘排球場"
+            isEn()
+                ? "Honeycat Volleyball beach court"
+                : "蜂蜜貓打排球沙灘排球場"
         );
 
         statusElement.className = "honeycat-volleyball-status";
         statusElement.setAttribute("aria-live", "polite");
 
         controls.className = "honeycat-volleyball-controls";
-        controls.setAttribute("aria-label", "排球觸控操作");
+        controls.setAttribute(
+            "aria-label",
+            isEn() ? "Volleyball touch controls" : "排球觸控操作"
+        );
         moveGroup.className =
             "honeycat-volleyball-control-group honeycat-volleyball-move-group";
         moveGroup.setAttribute("role", "group");
-        moveGroup.setAttribute("aria-label", "左右移動");
+        moveGroup.setAttribute(
+            "aria-label",
+            isEn() ? "Move left and right" : "左右移動"
+        );
         actionGroup.className =
             "honeycat-volleyball-control-group honeycat-volleyball-action-group";
         actionGroup.setAttribute("role", "group");
-        actionGroup.setAttribute("aria-label", "跳躍與撲球殺球");
+        actionGroup.setAttribute(
+            "aria-label",
+            isEn() ? "Jump and dive/spike" : "跳躍與撲球殺球"
+        );
         controls.appendChild(moveGroup);
         controls.appendChild(actionGroup);
 
@@ -460,14 +530,14 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             buttonBindings.push({ button, pointerDown, pointerUp });
         }
 
-        createTouchButton(moveGroup, "←", "left", "向左移動");
-        createTouchButton(moveGroup, "→", "right", "向右移動");
-        createTouchButton(actionGroup, "跳躍", "jump", "跳躍");
+        createTouchButton(moveGroup, "←", "left", isEn() ? "Move left" : "向左移動");
+        createTouchButton(moveGroup, "→", "right", isEn() ? "Move right" : "向右移動");
+        createTouchButton(actionGroup, isEn() ? "Jump" : "跳躍", "jump", isEn() ? "Jump" : "跳躍");
         createTouchButton(
             actionGroup,
-            "撲 / 殺",
+            isEn() ? "Dive / Spike" : "撲 / 殺",
             "action",
-            "撲球或空中殺球",
+            isEn() ? "Dive or mid-air spike" : "撲球或空中殺球",
             true
         );
 
@@ -542,26 +612,35 @@ window.MiniArcadeGames.honeyCatVolleyball = {
            ========================================= */
 
         function getRightPlayerLabel() {
-            return gameMode === "cpu" ? "電腦" : "2P";
+            return gameMode === "cpu"
+                ? (isEn() ? "CPU" : "電腦")
+                : "2P";
         }
 
         function updateHud() {
             const rightLabel = getRightPlayerLabel();
+            const leftLabel = isEn() ? "Honeycat" : "蜂蜜貓";
             scoreboard.textContent =
-                `蜂蜜貓 ${leftScore} : ${rightScore} ${rightLabel}`;
+                `${leftLabel} ${leftScore} : ${rightScore} ${rightLabel}`;
             difficultyField.field.hidden = gameMode !== "cpu";
         }
 
         function getDefaultStatusText() {
             if (gameMode === "pvp") {
-                return "1P：WASD + F/空白鍵　|　2P：方向鍵 + Enter";
+                return isEn()
+                    ? "1P: WASD + F/Space  |  2P: Arrows + Enter"
+                    : "1P：WASD + F/空白鍵　|　2P：方向鍵 + Enter";
             }
 
             if (wrapper.classList.contains("is-touch")) {
-                return "用下方按鍵移動、跳躍，空中按「撲 / 殺」扣殺！";
+                return isEn()
+                    ? "Use the buttons below to move, jump, and tap Dive / Spike in mid-air!"
+                    : "用下方按鍵移動、跳躍，空中按「撲 / 殺」扣殺！";
             }
 
-            return "方向鍵或 WASD 移動跳躍，空白鍵／Enter 撲球與殺球！";
+            return isEn()
+                ? "Arrow keys or WASD to move & jump, Space / Enter to dive and spike!"
+                : "方向鍵或 WASD 移動跳躍，空白鍵／Enter 撲球與殺球！";
         }
 
         function resetRally(serveFrom) {
@@ -586,11 +665,13 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
             const serverName =
                 serveFrom === "left"
-                    ? "蜂蜜貓"
+                    ? (isEn() ? "Honeycat" : "蜂蜜貓")
                     : gameMode === "cpu"
-                        ? "電腦三花"
-                        : "2P 焦糖貓";
-            statusElement.textContent = `${serverName}發球準備！`;
+                        ? (isEn() ? "CPU Calico" : "電腦三花")
+                        : (isEn() ? "2P Caramel" : "2P 焦糖貓");
+            statusElement.textContent = isEn()
+                ? `${serverName} is ready to serve!`
+                : `${serverName}發球準備！`;
         }
 
         function resetMatch() {
@@ -655,13 +736,14 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                 rallyTimer = 0;
                 const winnerText =
                     winner === "left"
-                        ? "蜂蜜貓贏得比賽！"
+                        ? (isEn() ? "Honeycat wins the match!" : "蜂蜜貓贏得比賽！")
                         : gameMode === "cpu"
-                            ? "電腦三花獲勝！"
-                            : "2P 焦糖貓贏得比賽！";
+                            ? (isEn() ? "CPU Calico wins!" : "電腦三花獲勝！")
+                            : (isEn() ? "2P Caramel wins the match!" : "2P 焦糖貓贏得比賽！");
 
-                statusElement.textContent =
-                    `${winnerText}（${leftScore} : ${rightScore}）按「重新開始」或 R 鍵再戰。`;
+                statusElement.textContent = isEn()
+                    ? `${winnerText} (${leftScore} : ${rightScore}) Press Restart or R to play again.`
+                    : `${winnerText}（${leftScore} : ${rightScore}）按「重新開始」或 R 鍵再戰。`;
 
                 spawnParticles(
                     winner === "left" ? leftCat.x : rightCat.x,
@@ -686,12 +768,13 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
             const scorerName =
                 winner === "left"
-                    ? "蜂蜜貓"
+                    ? (isEn() ? "Honeycat" : "蜂蜜貓")
                     : gameMode === "cpu"
-                        ? "電腦三花"
-                        : "2P 焦糖貓";
-            statusElement.textContent =
-                `${scorerName}得分！（${leftScore} : ${rightScore}）`;
+                        ? (isEn() ? "CPU Calico" : "電腦三花")
+                        : (isEn() ? "2P Caramel" : "2P 焦糖貓");
+            statusElement.textContent = isEn()
+                ? `${scorerName} scores! (${leftScore} : ${rightScore})`
+                : `${scorerName}得分！（${leftScore} : ${rightScore}）`;
         }
 
         /* =========================================
@@ -2592,7 +2675,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                 context.fillText(String(score), x + width - 16, y + height / 2 + 0.5);
             }
 
-            drawScorePill(18, 16, "蜂蜜貓", leftScore, "#f19b38");
+            drawScorePill(18, 16, isEn() ? "Honeycat" : "蜂蜜貓", leftScore, "#f19b38");
             drawScorePill(
                 worldWidth - 142,
                 16,
@@ -2614,7 +2697,11 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                 "600 12px -apple-system, BlinkMacSystemFont, sans-serif";
             context.textAlign = "center";
             context.textBaseline = "middle";
-            context.fillText(`目標 ${targetScore} 分`, worldWidth / 2, 35.5);
+            context.fillText(
+                isEn() ? `Target ${targetScore}` : `目標 ${targetScore} 分`,
+                worldWidth / 2,
+                35.5
+            );
         }
 
         function drawOverlay(title, subtitle) {
@@ -2683,19 +2770,23 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
             if (paused) {
                 drawOverlay(
-                    "已暫停",
-                    "按 P 鍵或平台暫停按鈕繼續比賽"
+                    isEn() ? "Paused" : "已暫停",
+                    isEn()
+                        ? "Press P or the top Pause button to resume"
+                        : "按 P 鍵或平台暫停按鈕繼續比賽"
                 );
             } else if (matchOver) {
                 const leftWon = leftScore >= targetScore;
                 const title = leftWon
-                    ? "蜂蜜貓獲勝！"
+                    ? (isEn() ? "Honeycat Wins!" : "蜂蜜貓獲勝！")
                     : gameMode === "cpu"
-                        ? "比賽結束"
-                        : "2P 焦糖貓獲勝！";
+                        ? (isEn() ? "Match Over" : "比賽結束")
+                        : (isEn() ? "2P Caramel Wins!" : "2P 焦糖貓獲勝！");
                 drawOverlay(
                     title,
-                    `${leftScore} : ${rightScore}　按「重新開始」或 R 鍵再戰`
+                    isEn()
+                        ? `${leftScore} : ${rightScore}   Press Restart or R to play again`
+                        : `${leftScore} : ${rightScore}　按「重新開始」或 R 鍵再戰`
                 );
             }
         }
@@ -2911,7 +3002,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
             if (paused) {
                 stopAnimation();
-                statusElement.textContent = "已暫停";
+                statusElement.textContent = isEn() ? "Paused" : "已暫停";
             } else {
                 statusElement.textContent = getDefaultStatusText();
                 startAnimation();

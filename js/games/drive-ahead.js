@@ -46,7 +46,53 @@ window.MiniArcadeGames.driveAhead = {
         </ul>
     `,
 
+    getInstructions() {
+        const isEn =
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.getLanguage === "function" &&
+            window.MiniArcadeI18n.getLanguage() === "en";
+
+        if (isEn) {
+            return `
+        <p><strong>Objective</strong></p>
+
+        <p>
+            Battle your rival in a side-view stunt car arena.
+            Boost and jump to hit the rival driver's helmet to score—first to 3 points wins.
+        </p>
+
+        <p><strong>Controls</strong></p>
+
+        <ul>
+            <li>← / A: Drive left</li>
+            <li>→ / D: Drive right</li>
+            <li>↑ / W / Space: Jump</li>
+            <li>Touch devices: Drag the virtual joystick on the left to drive (push up or tap the Jump button on the right to jump)</li>
+        </ul>
+
+        <p><strong>Rules</strong></p>
+
+        <ul>
+            <li>Only hitting the rival driver's helmet scores 1 point; normal car body collisions do not score.</li>
+            <li>Each score resets the round; the first to 3 points wins the match.</li>
+            <li>If both drivers' helmets are hit at the exact same instant, both score 1 point; a 3 : 3 tie triggers Sudden Death Overtime—next helmet hit wins.</li>
+            <li>If Sudden Death also ends in a simultaneous hit, the overtime round replays until there is a winner.</li>
+        </ul>
+    `;
+        }
+
+        return this.instructions;
+    },
+
     launch(container, api) {
+        function isEn() {
+            return (
+                window.MiniArcadeI18n &&
+                typeof window.MiniArcadeI18n.getLanguage === "function" &&
+                window.MiniArcadeI18n.getLanguage() === "en"
+            );
+        }
+
         const worldWidth = 820;
         const worldHeight = 500;
         const groundY = 402;
@@ -91,7 +137,7 @@ window.MiniArcadeGames.driveAhead = {
 
         if (!context) {
             throw new Error(
-                "Honeycat Arcade：瀏覽器無法建立 Drive Ahead! 畫布。"
+                "Honeycat Arcade: Unable to create Drive Ahead! canvas."
             );
         }
 
@@ -103,19 +149,26 @@ window.MiniArcadeGames.driveAhead = {
         canvas.setAttribute("role", "img");
         canvas.setAttribute(
             "aria-label",
-            "Drive Ahead! 側視角車輛競技場"
+            isEn()
+                ? "Drive Ahead! side-view stunt car arena"
+                : "Drive Ahead! 側視角車輛競技場"
         );
 
         hud.className = "drive-ahead-hud";
         roundDisplay.className = "drive-ahead-rounds";
         roundDisplay.setAttribute("aria-live", "polite");
         overtimeBadge.className = "drive-ahead-overtime";
-        overtimeBadge.textContent = "加賽 · 先中者勝";
+        overtimeBadge.textContent = isEn()
+            ? "Overtime · Sudden Death"
+            : "加賽 · 先中者勝";
         overtimeBadge.hidden = true;
         statusElement.className = "drive-ahead-status";
         statusElement.setAttribute("aria-live", "polite");
         controls.className = "drive-ahead-controls";
-        controls.setAttribute("aria-label", "駕駛操作");
+        controls.setAttribute(
+            "aria-label",
+            isEn() ? "Driving controls" : "駕駛操作"
+        );
 
         wrapper.appendChild(hud);
         wrapper.appendChild(canvas);
@@ -176,10 +229,10 @@ window.MiniArcadeGames.driveAhead = {
             button.setAttribute(
                 "aria-label",
                 isJump
-                    ? "跳躍"
+                    ? (isEn() ? "Jump" : "跳躍")
                     : label === "←"
-                        ? "向左行駛"
-                        : "向右行駛"
+                        ? (isEn() ? "Drive left" : "向左行駛")
+                        : (isEn() ? "Drive right" : "向右行駛")
             );
 
             const pointerDown = event => {
@@ -230,7 +283,7 @@ window.MiniArcadeGames.driveAhead = {
         const joystick = window.MiniArcadeVirtualJoystick.create({
             container: controls,
             className: "drive-ahead-joystick",
-            label: "駕駛虛擬搖桿",
+            label: isEn() ? "Driving virtual joystick" : "駕駛虛擬搖桿",
             deadzone: 0.18,
             hints: {
                 left: "←",
@@ -255,7 +308,7 @@ window.MiniArcadeGames.driveAhead = {
             }
         });
 
-        createControl("跳", ["jump"], true);
+        createControl(isEn() ? "Jump" : "跳", ["jump"], true);
 
         function isKeyDown(...keys) {
             return keys.some(key => pressedKeys.has(key));
@@ -298,8 +351,9 @@ window.MiniArcadeGames.driveAhead = {
         }
 
         function updateHud() {
-            roundDisplay.textContent =
-                `你 ${playerWins} : ${rivalWins} 對手`;
+            roundDisplay.textContent = isEn()
+                ? `You ${playerWins} : ${rivalWins} Rival`
+                : `你 ${playerWins} : ${rivalWins} 對手`;
             overtimeBadge.hidden = !overtime;
         }
 
@@ -317,8 +371,12 @@ window.MiniArcadeGames.driveAhead = {
             joystick.reset();
             joystick.setEnabled(!destroyed && !paused && !matchOver);
             statusElement.textContent = overtime
-                ? "加賽開始！先命中對手頭部者獲勝。"
-                : "跳躍或衝撞對手駕駛頭部即可得分！";
+                ? (isEn()
+                    ? "Overtime started! First helmet hit wins."
+                    : "加賽開始！先命中對手頭部者獲勝。")
+                : (isEn()
+                    ? "Jump or ram the rival driver's helmet to score!"
+                    : "跳躍或衝撞對手駕駛頭部即可得分！");
         }
 
         function finishMatch(playerWon, message) {
@@ -331,8 +389,12 @@ window.MiniArcadeGames.driveAhead = {
                 message ||
                 (
                     playerWon
-                        ? "比賽獲勝！按平台「重新開始」再來一場。"
-                        : "比賽結束！按平台「重新開始」再挑戰。"
+                        ? (isEn()
+                            ? "You win! Press Restart to play again."
+                            : "比賽獲勝！按平台「重新開始」再來一場。")
+                        : (isEn()
+                            ? "Match over! Press Restart to try again."
+                            : "比賽結束！按平台「重新開始」再挑戰。")
                 );
             api.recordScore(playerWins);
         }
@@ -372,8 +434,9 @@ window.MiniArcadeGames.driveAhead = {
 
             if (overtime) {
                 if (playerHitRivalHead && rivalHitPlayerHead) {
-                    statusElement.textContent =
-                        "加賽同時命中頭部！重打加賽，先命中對手頭部者獲勝！";
+                    statusElement.textContent = isEn()
+                        ? "Simultaneous overtime hit! Replaying overtime—first helmet hit wins!"
+                        : "加賽同時命中頭部！重打加賽，先命中對手頭部者獲勝！";
                     updateHud();
                     return;
                 }
@@ -384,7 +447,9 @@ window.MiniArcadeGames.driveAhead = {
                     api.updateScore(playerWins);
                     finishMatch(
                         true,
-                        "加賽命中對手頭部！你贏得比賽！按平台「重新開始」再來一場。"
+                        isEn()
+                            ? "Overtime helmet hit! You win! Press Restart to play again."
+                            : "加賽命中對手頭部！你贏得比賽！按平台「重新開始」再來一場。"
                     );
                 } else {
                     rivalWins++;
@@ -392,7 +457,9 @@ window.MiniArcadeGames.driveAhead = {
                     api.updateScore(playerWins);
                     finishMatch(
                         false,
-                        "加賽被對手命中頭部，比賽結束！按平台「重新開始」再挑戰。"
+                        isEn()
+                            ? "Rival scored in overtime! Press Restart to try again."
+                            : "加賽被對手命中頭部，比賽結束！按平台「重新開始」再挑戰。"
                     );
                 }
 
@@ -411,8 +478,9 @@ window.MiniArcadeGames.driveAhead = {
 
             if (playerWins >= winsNeeded && rivalWins >= winsNeeded) {
                 overtime = true;
-                statusElement.textContent =
-                    `雙方同時命中頭部（${playerWins} : ${rivalWins}）！進入加賽，先命中對手頭部者獲勝！`;
+                statusElement.textContent = isEn()
+                    ? `Simultaneous helmet hit (${playerWins} : ${rivalWins})! Sudden Death Overtime—first hit wins!`
+                    : `雙方同時命中頭部（${playerWins} : ${rivalWins}）！進入加賽，先命中對手頭部者獲勝！`;
                 updateHud();
                 return;
             }
@@ -430,14 +498,17 @@ window.MiniArcadeGames.driveAhead = {
             }
 
             if (playerHitRivalHead && rivalHitPlayerHead) {
-                statusElement.textContent =
-                    `雙方同時命中頭部！各得 1 分（${playerWins} : ${rivalWins}）。`;
+                statusElement.textContent = isEn()
+                    ? `Simultaneous hit! 1 point each (${playerWins} : ${rivalWins}).`
+                    : `雙方同時命中頭部！各得 1 分（${playerWins} : ${rivalWins}）。`;
             } else if (playerHitRivalHead) {
-                statusElement.textContent =
-                    `命中對手頭部！你得 1 分（${playerWins} : ${rivalWins}）。`;
+                statusElement.textContent = isEn()
+                    ? `Helmet hit! You score 1 point (${playerWins} : ${rivalWins}).`
+                    : `命中對手頭部！你得 1 分（${playerWins} : ${rivalWins}）。`;
             } else {
-                statusElement.textContent =
-                    `對手命中了你的頭部（${playerWins} : ${rivalWins}），再接再厲！`;
+                statusElement.textContent = isEn()
+                    ? `Rival hit your helmet (${playerWins} : ${rivalWins}). Keep pushing!`
+                    : `對手命中了你的頭部（${playerWins} : ${rivalWins}），再接再厲！`;
             }
         }
 
@@ -1817,21 +1888,29 @@ window.MiniArcadeGames.driveAhead = {
 
             if (paused) {
                 drawOverlay(
-                    "已暫停",
-                    "使用平台暫停按鈕繼續"
+                    isEn() ? "Paused" : "已暫停",
+                    isEn()
+                        ? "Use the top Pause button to resume"
+                        : "使用平台暫停按鈕繼續"
                 );
             } else if (matchOver) {
                 drawOverlay(
                     playerWins > rivalWins
-                        ? "你贏得比賽！"
-                        : "比賽結束",
-                    `${playerWins} : ${rivalWins}　按平台「重新開始」再來一場`
+                        ? (isEn() ? "You Win!" : "你贏得比賽！")
+                        : (isEn() ? "Match Over" : "比賽結束"),
+                    isEn()
+                        ? `${playerWins} : ${rivalWins}   Press Restart to play again`
+                        : `${playerWins} : ${rivalWins}　按平台「重新開始」再來一場`
                 );
             } else if (!roundInProgress) {
                 drawOverlay(
-                    overtime ? "加賽（突然死亡）" : "下一回合",
                     overtime
-                        ? `${playerWins} : ${rivalWins}　先命中對手頭部者獲勝`
+                        ? (isEn() ? "Overtime (Sudden Death)" : "加賽（突然死亡）")
+                        : (isEn() ? "Next Round" : "下一回合"),
+                    overtime
+                        ? (isEn()
+                            ? `${playerWins} : ${rivalWins}   First helmet hit wins`
+                            : `${playerWins} : ${rivalWins}　先命中對手頭部者獲勝`)
                         : `${playerWins} : ${rivalWins}`
                 );
             }
@@ -1981,7 +2060,7 @@ window.MiniArcadeGames.driveAhead = {
                     openingDelay: AI_CONFIG.timing.resumeGrace
                 });
                 stopAnimation();
-                statusElement.textContent = "已暫停";
+                statusElement.textContent = isEn() ? "Paused" : "已暫停";
             } else {
                 clearInputs();
                 joystick.setEnabled(!matchOver && roundInProgress);
@@ -1989,8 +2068,12 @@ window.MiniArcadeGames.driveAhead = {
                     openingDelay: AI_CONFIG.timing.resumeGrace
                 });
                 statusElement.textContent = overtime
-                    ? "加賽進行中！先命中對手頭部者獲勝。"
-                    : "跳躍或衝撞對手駕駛頭部即可得分！";
+                    ? (isEn()
+                        ? "Overtime in progress! First helmet hit wins."
+                        : "加賽進行中！先命中對手頭部者獲勝。")
+                    : (isEn()
+                        ? "Jump or ram the rival driver's helmet to score!"
+                        : "跳躍或衝撞對手駕駛頭部即可得分！");
                 startAnimation();
             }
 
@@ -2055,8 +2138,9 @@ window.MiniArcadeGames.driveAhead = {
         });
         updateHud();
         api.updateScore(0);
-        statusElement.textContent =
-            "跳躍或衝撞對手駕駛頭部即可得分！";
+        statusElement.textContent = isEn()
+            ? "Jump or ram the rival driver's helmet to score!"
+            : "跳躍或衝撞對手駕駛頭部即可得分！";
         draw();
         startAnimation();
 

@@ -49,7 +49,57 @@ window.MiniArcadeGames.tetris = {
         </p>
     `,
 
+    getInstructions() {
+        const isEn =
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.getLanguage === "function" &&
+            window.MiniArcadeI18n.getLanguage() === "en";
+
+        if (isEn) {
+            return `
+        <p><strong>Objective</strong></p>
+
+        <p>
+            Move and rotate falling tetrominoes to fill complete horizontal lines and clear them for points.
+            The game ends when blocks stack up to the top of the board. Changing difficulty starts a new game.
+        </p>
+
+        <p><strong>Keyboard Controls</strong></p>
+
+        <ul>
+            <li>← / →: Move left / right</li>
+            <li>↓: Soft drop</li>
+            <li>Q: Rotate counterclockwise</li>
+            <li>E: Rotate clockwise</li>
+            <li>Space: Hard drop</li>
+            <li>P: Pause / Resume</li>
+            <li>You can also use WASD or arrow keys to move; rotation and other shortcuts can be customized in Key Bindings</li>
+        </ul>
+
+        <p><strong>Touch &amp; Scoring</strong></p>
+
+        <p>
+            On phones or tablets, use the grouped touch controls (below the board in portrait, or split on both sides in landscape):
+            "← / →" and "↓ Soft Drop" for movement (supports hold-to-repeat),
+            and "↶ Left / ↻ Right" plus "⤓ Drop" for actions.
+            Clearing 1 to 4 lines at once scores 100, 300, 500, or 800 points scaled by level.
+            Easy, Normal, and Hard adjust drop speed; changing difficulty restarts the current game.
+        </p>
+    `;
+        }
+
+        return this.instructions;
+    },
+
     launch(container, api) {
+        function isEn() {
+            return (
+                window.MiniArcadeI18n &&
+                typeof window.MiniArcadeI18n.getLanguage === "function" &&
+                window.MiniArcadeI18n.getLanguage() === "en"
+            );
+        }
+
         const columns = 10;
         const rows = 20;
         const cellSize = 30;
@@ -60,23 +110,30 @@ window.MiniArcadeGames.tetris = {
         const difficulties = {
             easy: {
                 label: "簡單",
+                labelEn: "Easy",
                 gravityBaseDelay: 1200,
                 gravityLevelMultiplier: 0.84,
                 minimumGravityDelay: 180
             },
             normal: {
                 label: "普通",
+                labelEn: "Normal",
                 gravityBaseDelay: 900,
                 gravityLevelMultiplier: 0.82,
                 minimumGravityDelay: 100
             },
             hard: {
                 label: "困難",
+                labelEn: "Hard",
                 gravityBaseDelay: 600,
                 gravityLevelMultiplier: 0.78,
                 minimumGravityDelay: 60
             }
         };
+        function getDiffLabel(diffKey) {
+            const d = difficulties[diffKey];
+            return isEn() ? d.labelEn : d.label;
+        }
         const savedDifficulty =
             window.MiniArcadeStorage.getSetting(difficultySetting);
         let difficulty =
@@ -97,14 +154,17 @@ window.MiniArcadeGames.tetris = {
             pause: ["p"]
         };
         const keyBindingActions = [
-            { id: "moveLeft", label: "向左移動" },
-            { id: "moveRight", label: "向右移動" },
-            { id: "softDrop", label: "加速下落" },
-            { id: "rotateCounterclockwise", label: "逆時針旋轉" },
-            { id: "rotateClockwise", label: "順時針旋轉" },
-            { id: "hardDrop", label: "直接落到底" },
-            { id: "pause", label: "暫停 / 繼續" }
+            { id: "moveLeft", label: "向左移動", labelEn: "Move Left" },
+            { id: "moveRight", label: "向右移動", labelEn: "Move Right" },
+            { id: "softDrop", label: "加速下落", labelEn: "Soft Drop" },
+            { id: "rotateCounterclockwise", label: "逆時針旋轉", labelEn: "Rotate CCW" },
+            { id: "rotateClockwise", label: "順時針旋轉", labelEn: "Rotate CW" },
+            { id: "hardDrop", label: "直接落到底", labelEn: "Hard Drop" },
+            { id: "pause", label: "暫停 / 繼續", labelEn: "Pause / Resume" }
         ];
+        function getActionLabel(action) {
+            return isEn() ? action.labelEn : action.label;
+        }
 
         function normalizeBindingKey(key) {
             return key.toLowerCase();
@@ -285,7 +345,7 @@ window.MiniArcadeGames.tetris = {
         canvas.setAttribute("role", "img");
         canvas.setAttribute(
             "aria-label",
-            "俄羅斯方塊棋盤"
+            isEn() ? "Tetris board" : "俄羅斯方塊棋盤"
         );
 
         nextCanvas.className = "tetris-next-piece";
@@ -294,20 +354,23 @@ window.MiniArcadeGames.tetris = {
         nextCanvas.setAttribute("aria-hidden", "true");
 
         nextTitle.className = "tetris-next-title";
-        nextTitle.textContent = "下一個";
+        nextTitle.textContent = isEn() ? "Next" : "下一個";
 
         difficultyLabel.className = "tetris-difficulty-label";
-        difficultyLabel.textContent = "難度";
+        difficultyLabel.textContent = isEn() ? "Difficulty" : "難度";
         difficultyLabel.htmlFor = "tetrisDifficulty";
 
         difficultySelect.className = "tetris-difficulty-select";
         difficultySelect.id = "tetrisDifficulty";
-        difficultySelect.setAttribute("aria-label", "俄羅斯方塊難度");
+        difficultySelect.setAttribute(
+            "aria-label",
+            isEn() ? "Tetris difficulty" : "俄羅斯方塊難度"
+        );
         Object.entries(difficulties).forEach(([value, option]) => {
             const element = document.createElement("option");
 
             element.value = value;
-            element.textContent = option.label;
+            element.textContent = isEn() ? option.labelEn : option.label;
             difficultySelect.appendChild(element);
         });
         difficultySelect.value = difficulty;
@@ -319,27 +382,37 @@ window.MiniArcadeGames.tetris = {
         keyBindingsToggle.className =
             "tetris-keybindings-toggle";
         keyBindingsToggle.type = "button";
-        keyBindingsToggle.textContent = "快捷鍵設定";
+        keyBindingsToggle.textContent = isEn() ? "Key Bindings" : "快捷鍵設定";
         keyBindingsToggle.setAttribute("aria-expanded", "false");
 
         keyBindingsPanel.className = "tetris-keybindings";
         keyBindingsPanel.hidden = true;
         keyBindingsPanel.setAttribute(
             "aria-label",
-            "俄羅斯方塊快捷鍵設定"
+            isEn() ? "Tetris key bindings" : "俄羅斯方塊快捷鍵設定"
         );
 
         statusElement.className = "tetris-status";
         statusElement.setAttribute("aria-live", "polite");
-        statusElement.textContent =
-            "排列方塊，填滿橫列以消除。";
+        statusElement.textContent = isEn()
+            ? "Stack and align blocks to clear full lines."
+            : "排列方塊，填滿橫列以消除。";
 
         controls.className = "tetris-touch-controls";
-        controls.setAttribute("aria-label", "方塊操作");
+        controls.setAttribute(
+            "aria-label",
+            isEn() ? "Tetris controls" : "方塊操作"
+        );
         directionGroup.className = "tetris-control-group tetris-control-pad";
-        directionGroup.setAttribute("aria-label", "移動與下落");
+        directionGroup.setAttribute(
+            "aria-label",
+            isEn() ? "Move and drop" : "移動與下落"
+        );
         actionGroup.className = "tetris-control-group tetris-control-actions";
-        actionGroup.setAttribute("aria-label", "旋轉與落底");
+        actionGroup.setAttribute(
+            "aria-label",
+            isEn() ? "Rotate and hard drop" : "旋轉與落底"
+        );
         controls.appendChild(directionGroup);
         controls.appendChild(actionGroup);
 
@@ -348,7 +421,7 @@ window.MiniArcadeGames.tetris = {
 
         if (!boardContext || !nextContext) {
             throw new Error(
-                "Honeycat Arcade：瀏覽器無法建立 Tetris 畫布。"
+                "Honeycat Arcade: Unable to create Tetris canvas."
             );
         }
 
@@ -400,25 +473,32 @@ window.MiniArcadeGames.tetris = {
                     keyButton.textContent = getKeyLabel(key);
                     keyButton.setAttribute(
                         "aria-label",
-                        `${row.label}快捷鍵 ${getKeyLabel(key)}，按此移除`
+                        isEn()
+                            ? `${row.label} shortcut ${getKeyLabel(key)}, click to remove`
+                            : `${row.label}快捷鍵 ${getKeyLabel(key)}，按此移除`
                     );
                     keyButton.addEventListener("click", () => {
                         if (keyBindings[id].length === 1) {
-                            statusElement.textContent =
-                                "每項操作至少需要保留一個快捷鍵。";
+                            statusElement.textContent = isEn()
+                                ? "Each action must keep at least one shortcut."
+                                : "每項操作至少需要保留一個快捷鍵。";
                             return;
                         }
 
                         keyBindings[id] = keyBindings[id].filter(
                             assignedKey => assignedKey !== key
                         );
-                        saveKeyBindings("快捷鍵已更新。");
+                        saveKeyBindings(
+                            isEn() ? "Shortcut updated." : "快捷鍵已更新。"
+                        );
                     });
                     row.keysElement.appendChild(keyButton);
                 });
 
                 row.addButton.textContent =
-                    activeBindingAction === id ? "按下按鍵…" : "＋";
+                    activeBindingAction === id
+                        ? (isEn() ? "Press key…" : "按下按鍵…")
+                        : "＋";
                 row.addButton.classList.toggle(
                     "is-listening",
                     activeBindingAction === id
@@ -440,14 +520,17 @@ window.MiniArcadeGames.tetris = {
             activeBindingAction = null;
             statusElement.textContent = persisted
                 ? successMessage
-                : `${successMessage}但無法寫入瀏覽器儲存空間，設定只套用於本次工作階段。`;
+                : isEn()
+                    ? `${successMessage} However, browser storage is unavailable, so changes apply to this session only.`
+                    : `${successMessage}但無法寫入瀏覽器儲存空間，設定只套用於本次工作階段。`;
             renderKeyBindings();
         }
 
         function beginKeyBinding(actionId) {
             activeBindingAction = actionId;
-            statusElement.textContent =
-                "請按下要新增的快捷鍵；Escape 取消，R 保留為重新開始。";
+            statusElement.textContent = isEn()
+                ? "Press a key to add; Escape to cancel, R is reserved for Restart."
+                : "請按下要新增的快捷鍵；Escape 取消，R 保留為重新開始。";
             renderKeyBindings();
         }
 
@@ -460,8 +543,9 @@ window.MiniArcadeGames.tetris = {
 
             if (event.key === "Escape") {
                 activeBindingAction = null;
-                statusElement.textContent =
-                    "排列方塊，填滿橫列以消除。";
+                statusElement.textContent = isEn()
+                    ? "Stack and align blocks to clear full lines."
+                    : "排列方塊，填滿橫列以消除。";
                 renderKeyBindings();
                 return true;
             }
@@ -488,14 +572,16 @@ window.MiniArcadeGames.tetris = {
                 /^[a-z0-9]$/i.test(key);
 
             if (!isSupportedKey) {
-                statusElement.textContent =
-                    "請使用英文字母、數字、方向鍵或空白鍵。";
+                statusElement.textContent = isEn()
+                    ? "Please use letters, numbers, arrow keys, or Space."
+                    : "請使用英文字母、數字、方向鍵或空白鍵。";
                 return true;
             }
 
             if (key === "r") {
-                statusElement.textContent =
-                    "R 保留為所有遊戲的重新開始快捷鍵。";
+                statusElement.textContent = isEn()
+                    ? "R is reserved as the Restart shortcut across all games."
+                    : "R 保留為所有遊戲的重新開始快捷鍵。";
                 return true;
             }
 
@@ -505,34 +591,44 @@ window.MiniArcadeGames.tetris = {
             );
 
             if (conflictingAction) {
-                statusElement.textContent =
-                    `此按鍵已用於「${conflictingAction.label}」，請選擇其他按鍵。`;
+                const conflictLabel = getActionLabel(conflictingAction);
+                statusElement.textContent = isEn()
+                    ? `This key is already bound to "${conflictLabel}". Please choose another key.`
+                    : `此按鍵已用於「${conflictLabel}」，請選擇其他按鍵。`;
                 return true;
             }
 
             if (keyBindings[activeBindingAction].includes(key)) {
-                statusElement.textContent =
-                    "此操作已包含該快捷鍵。";
+                statusElement.textContent = isEn()
+                    ? "This action already includes that shortcut."
+                    : "此操作已包含該快捷鍵。";
                 return true;
             }
 
             keyBindings[activeBindingAction].push(key);
-            saveKeyBindings("快捷鍵已新增並儲存。");
+            saveKeyBindings(
+                isEn() ? "Shortcut added and saved." : "快捷鍵已新增並儲存。"
+            );
             return true;
         }
 
-        keyBindingActions.forEach(({ id, label }) => {
+        keyBindingActions.forEach(action => {
+            const { id } = action;
+            const actionText = getActionLabel(action);
             const row = document.createElement("div");
             const actionLabel = document.createElement("span");
             const keysElement = document.createElement("div");
             const addButton = document.createElement("button");
 
             row.className = "tetris-keybinding-row";
-            actionLabel.textContent = label;
+            actionLabel.textContent = actionText;
             keysElement.className = "tetris-keybinding-keys";
             addButton.className = "tetris-key-binding tetris-key-binding-add";
             addButton.type = "button";
-            addButton.setAttribute("aria-label", `新增${label}快捷鍵`);
+            addButton.setAttribute(
+                "aria-label",
+                isEn() ? `Add ${actionText} shortcut` : `新增${actionText}快捷鍵`
+            );
 
             const handleClick = () => {
                 beginKeyBinding(id);
@@ -540,7 +636,7 @@ window.MiniArcadeGames.tetris = {
 
             addButton.addEventListener("click", handleClick);
             keyBindingRows.set(id, {
-                label,
+                label: actionText,
                 keysElement,
                 addButton,
                 handleClick
@@ -555,14 +651,18 @@ window.MiniArcadeGames.tetris = {
         restoreDefaultsButton.className =
             "tetris-keybindings-restore";
         restoreDefaultsButton.type = "button";
-        restoreDefaultsButton.textContent = "恢復預設值";
+        restoreDefaultsButton.textContent = isEn()
+            ? "Restore Defaults"
+            : "恢復預設值";
 
         function restoreDefaultKeyBindings() {
             Object.keys(defaultKeyBindings).forEach(id => {
                 keyBindings[id] = [...defaultKeyBindings[id]];
             });
             activeBindingAction = null;
-            saveKeyBindings("已恢復預設快捷鍵。");
+            saveKeyBindings(
+                isEn() ? "Default shortcuts restored." : "已恢復預設快捷鍵。"
+            );
         }
 
         restoreDefaultsButton.addEventListener(
@@ -738,31 +838,31 @@ window.MiniArcadeGames.tetris = {
             group.appendChild(button);
         }
 
-        createButton(directionGroup, "←", () => movePiece(-1, 0), "向左移動", {
+        createButton(directionGroup, "←", () => movePiece(-1, 0), isEn() ? "Move left" : "向左移動", {
             repeatable: true,
             areaClass: "is-left"
         });
-        createButton(directionGroup, "→", () => movePiece(1, 0), "向右移動", {
+        createButton(directionGroup, "→", () => movePiece(1, 0), isEn() ? "Move right" : "向右移動", {
             repeatable: true,
             areaClass: "is-right"
         });
-        createButton(directionGroup, "↓", () => softDrop(), "加速下落", {
+        createButton(directionGroup, "↓", () => softDrop(), isEn() ? "Soft drop" : "加速下落", {
             repeatable: true,
             areaClass: "is-down",
-            subLabel: "軟降"
+            subLabel: isEn() ? "Drop" : "軟降"
         });
-        createButton(actionGroup, "↶", () => rotatePiece(-1), "逆時針旋轉", {
+        createButton(actionGroup, "↶", () => rotatePiece(-1), isEn() ? "Rotate counterclockwise" : "逆時針旋轉", {
             areaClass: "is-rotate-ccw",
-            subLabel: "左轉"
+            subLabel: isEn() ? "CCW" : "左轉"
         });
-        createButton(actionGroup, "↻", () => rotatePiece(1), "順時針旋轉", {
+        createButton(actionGroup, "↻", () => rotatePiece(1), isEn() ? "Rotate clockwise" : "順時針旋轉", {
             areaClass: "is-rotate-cw",
-            subLabel: "右轉"
+            subLabel: isEn() ? "CW" : "右轉"
         });
-        createButton(actionGroup, "⤓", () => hardDrop(), "直接落到底", {
+        createButton(actionGroup, "⤓", () => hardDrop(), isEn() ? "Hard drop" : "直接落到底", {
             isPrimary: true,
             areaClass: "is-hard-drop",
-            subLabel: "落底"
+            subLabel: isEn() ? "Drop" : "落底"
         });
 
         sidebar.appendChild(nextTitle);
@@ -1015,10 +1115,15 @@ window.MiniArcadeGames.tetris = {
             clearedLines += removedLines;
             level = Math.floor(clearedLines / 10) + 1;
 
-            linesDisplay.textContent = `消除 ${clearedLines} 列`;
-            levelDisplay.textContent = `等級 ${level}`;
-            statusElement.textContent =
-                `消除 ${removedLines} 列！`;
+            linesDisplay.textContent = isEn()
+                ? `Lines ${clearedLines}`
+                : `消除 ${clearedLines} 列`;
+            levelDisplay.textContent = isEn()
+                ? `Level ${level}`
+                : `等級 ${level}`;
+            statusElement.textContent = isEn()
+                ? `Cleared ${removedLines} ${removedLines === 1 ? "line" : "lines"}!`
+                : `消除 ${removedLines} 列！`;
 
             api.updateScore(score);
             startGravityTimer();
@@ -1227,9 +1332,19 @@ window.MiniArcadeGames.tetris = {
             }
 
             if (paused) {
-                drawOverlay("已暫停", "按 P 或平台暫停按鈕繼續");
+                drawOverlay(
+                    isEn() ? "Paused" : "已暫停",
+                    isEn()
+                        ? "Press P or the top Pause button to resume"
+                        : "按 P 或平台暫停按鈕繼續"
+                );
             } else if (gameOver) {
-                drawOverlay("遊戲結束", `得分 ${score} · 按 A、D 或 ← / → 重玩`);
+                drawOverlay(
+                    isEn() ? "Game Over" : "遊戲結束",
+                    isEn()
+                        ? `Score ${score} · Press A, D, or ← / → to replay`
+                        : `得分 ${score} · 按 A、D 或 ← / → 重玩`
+                );
             }
         }
 
@@ -1241,8 +1356,9 @@ window.MiniArcadeGames.tetris = {
             gameOver = true;
             clearAllControlRepeats();
             stopGravityTimer();
-            statusElement.textContent =
-                `遊戲結束，共消除 ${clearedLines} 列。按 A、D 或 ← / → 重玩。`;
+            statusElement.textContent = isEn()
+                ? `Game over! Cleared ${clearedLines} lines. Press A, D, or ← / → to replay.`
+                : `遊戲結束，共消除 ${clearedLines} 列。按 A、D 或 ← / → 重玩。`;
             api.recordScore(score);
             draw();
         }
@@ -1258,10 +1374,11 @@ window.MiniArcadeGames.tetris = {
             paused = false;
             gameOver = false;
             activeBindingAction = null;
-            linesDisplay.textContent = "消除 0 列";
-            levelDisplay.textContent = "等級 1";
-            statusElement.textContent =
-                `${difficulties[difficulty].label}難度：遊戲已重新開始。`;
+            linesDisplay.textContent = isEn() ? "Lines 0" : "消除 0 列";
+            levelDisplay.textContent = isEn() ? "Level 1" : "等級 1";
+            statusElement.textContent = isEn()
+                ? `${getDiffLabel(difficulty)} difficulty: Game restarted.`
+                : `${getDiffLabel(difficulty)}難度：遊戲已重新開始。`;
             renderKeyBindings();
             api.markGameInProgress?.();
             nextPieceType = takePieceType();
@@ -1323,10 +1440,11 @@ window.MiniArcadeGames.tetris = {
             if (paused) {
                 clearAllControlRepeats();
                 stopGravityTimer();
-                statusElement.textContent = "已暫停";
+                statusElement.textContent = isEn() ? "Paused" : "已暫停";
             } else {
-                statusElement.textContent =
-                    "排列方塊，填滿橫列以消除。";
+                statusElement.textContent = isEn()
+                    ? "Stack and align blocks to clear full lines."
+                    : "排列方塊，填滿橫列以消除。";
                 startGravityTimer();
             }
 
@@ -1472,8 +1590,8 @@ window.MiniArcadeGames.tetris = {
             handleDifficultyChange
         );
 
-        linesDisplay.textContent = "消除 0 列";
-        levelDisplay.textContent = "等級 1";
+        linesDisplay.textContent = isEn() ? "Lines 0" : "消除 0 列";
+        levelDisplay.textContent = isEn() ? "Level 1" : "等級 1";
         score = 0;
         nextPieceType = takePieceType();
         spawnPiece();

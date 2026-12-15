@@ -104,7 +104,11 @@ window.MiniArcadeVirtualJoystick = (() => {
         const label =
             typeof options.label === "string" && options.label.trim()
                 ? options.label.trim()
-                : "虛擬搖桿";
+                : window.MiniArcadeI18n &&
+                    typeof window.MiniArcadeI18n.getLanguage === "function" &&
+                    window.MiniArcadeI18n.getLanguage() === "en"
+                    ? "Virtual joystick"
+                    : "虛擬搖桿";
         const extraClassName =
             typeof options.className === "string"
                 ? options.className.trim()
