@@ -1024,11 +1024,22 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             let reachFloor60X = null;
             let reachFloor60Time = null;
             let firstRightIntercept = null;
+            const samples = [];
             let time = 0;
 
             for (let stepIndex = 0; stepIndex < 200; stepIndex++) {
                 stepSimulatedBall(sim, step);
                 time += step;
+
+                if (time <= 0.62) {
+                    samples.push({
+                        x: sim.x,
+                        y: sim.y,
+                        vx: sim.vx,
+                        vy: sim.vy,
+                        time
+                    });
+                }
 
                 if (
                     firstRightIntercept === null &&
@@ -1036,7 +1047,8 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                     sim.x < worldWidth - wallPadding - 16 &&
                     sim.y >= 175 &&
                     sim.y <= 296 &&
-                    sim.vy > -180
+                    sim.vy > -180 &&
+                    Math.abs(sim.vx) < 480
                 ) {
                     firstRightIntercept = {
                         x: sim.x,
@@ -1058,6 +1070,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                         reachFloor60X: reachFloor60X ?? sim.x,
                         reachFloor60Time: reachFloor60Time ?? time,
                         firstRightIntercept,
+                        samples,
                         willHitNet: sim.hitNet
                     };
                 }
@@ -1070,6 +1083,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                 reachFloor60X: reachFloor60X ?? sim.x,
                 reachFloor60Time: reachFloor60Time ?? time,
                 firstRightIntercept,
+                samples,
                 willHitNet: sim.hitNet
             };
         }
@@ -1156,17 +1170,53 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             return best;
         }
 
-        function computeJumpTimeToHeight(targetY) {
-            const startY = groundY - catRadius;
-            // 最高點約在 startY - jumpVelocity^2 / (2 * catGravity) ≈ 259
-            const dy = targetY - startY; // 負值（向上）
-            const discriminant =
-                jumpVelocity * jumpVelocity + 2 * catGravity * dy;
-            if (discriminant <= 0) {
-                return Math.abs(jumpVelocity) / catGravity;
+        function canJumpHitBall(prediction, speedScale) {
+            if (prediction.landSide !== "right" || !prediction.samples.length) {
+                return false;
             }
-            const tRise = (-jumpVelocity - Math.sqrt(discriminant)) / catGravity;
-            return Math.max(0.08, tRise);
+
+            const bounds = getCourtBounds("right");
+            const step = 0.016;
+            let cx = rightCat.x;
+            let cy = rightCat.y;
+            let cvx = rightCat.velocityX;
+            let cvy = jumpVelocity;
+
+            for (let index = 0; index < prediction.samples.length; index++) {
+                const sample = prediction.samples[index];
+                if (sample.y + ballRadius >= groundY) {
+                    break;
+                }
+
+                const target = clamp(sample.x + 14, bounds.minX, bounds.maxX);
+                const dir =
+                    Math.abs(target - cx) > 6 ? (target > cx ? 1 : -1) : 0;
+                cvx +=
+                    (dir * moveSpeed * speedScale - cvx) *
+                    Math.min(1, 11 * step);
+                cvy += catGravity * step;
+                cx = clamp(cx + cvx * step, bounds.minX, bounds.maxX);
+                cy += cvy * step;
+
+                if (cy >= groundY - catRadius) {
+                    break;
+                }
+
+                // 確認起跳後能在空中確實碰觸到球，且球未從腳下高速穿過
+                if (
+                    sample.time >= 0.1 &&
+                    sample.x > netX + 14 &&
+                    sample.y < groundY - 102 &&
+                    sample.y <= cy + 10
+                ) {
+                    const dist = Math.hypot(sample.x - cx, sample.y - (cy - 3));
+                    if (dist <= catRadius + ballRadius - 2) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         function computeAiControl(deltaSeconds) {
@@ -1195,6 +1245,10 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                 : ball.x >= netX - 18 ||
                   (ball.velocityX > 35 && prediction.reachFloor60X >= netX - 12);
 
+            const canInterceptInAir =
+                preset.smartTiming &&
+                canJumpHitBall(prediction, preset.speedScale);
+
             if (aiDecisionTimer <= 0) {
                 aiDecisionTimer = preset.reactionInterval;
                 if (!preset.smartPrediction) {
@@ -1209,7 +1263,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                 } else if (ballComingToRight) {
                     const intercept = prediction.firstRightIntercept;
                     const useIntercept =
-                        preset.smartTiming &&
+                        canInterceptInAir &&
                         intercept &&
                         intercept.time < 0.72 &&
                         Math.abs(intercept.x + 16 - rightCat.x) <=
@@ -1293,7 +1347,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                     ball.y - rightCat.y
                 );
 
-                // 1. 網前封網起跳
+                // 1. 網前封網起跳（僅在球仍位於左場網前時進行）
                 const shouldBlockNet =
                     preset.netBlock &&
                     rightCat.grounded &&
@@ -1301,7 +1355,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                     !leftCat.grounded &&
                     leftCat.x > netX - 135 &&
                     ball.x > netX - 150 &&
-                    ball.x < netX + 12 &&
+                    ball.x < netX - 4 &&
                     ball.y < 295 &&
                     Math.abs(rightCat.x - (netX + 48)) < 42;
 
@@ -1310,31 +1364,16 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                     aiJumpCooldown = 0.28;
                 }
 
-                // 2. 進攻起跳：區分「時間對齊精準起跳」與「傳統區域起跳」
+                // 2. 進攻起跳：高難度必須通過真實交會驗證，避免起跳躲球
                 let shouldJumpAttack = false;
                 if (rightCat.grounded && aiJumpCooldown <= 0) {
                     if (preset.smartTiming) {
                         const intercept = prediction.firstRightIntercept;
                         if (
+                            canInterceptInAir &&
                             intercept &&
-                            Math.abs(intercept.x + 16 - rightCat.x) < 52
-                        ) {
-                            const idealRise = computeJumpTimeToHeight(
-                                intercept.y + 18
-                            );
-                            if (
-                                intercept.time <= idealRise + 0.05 &&
-                                intercept.time >= 0.08
-                            ) {
-                                shouldJumpAttack = true;
-                            }
-                        } else if (
-                            ball.x > netX + 16 &&
-                            ball.x < worldWidth - 55 &&
-                            ball.y < groundY - 105 &&
-                            ball.y > 140 &&
-                            ball.velocityY > -110 &&
-                            Math.abs(ball.x - (rightCat.x - 16)) < 58
+                            intercept.time <= 0.44 &&
+                            Math.abs(intercept.x + 16 - rightCat.x) < 48
                         ) {
                             shouldJumpAttack = true;
                         }
@@ -2748,7 +2787,34 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             context.fillText(subtitle, worldWidth / 2, cardY + 100);
         }
 
+        function syncCanvasResolution() {
+            const dpr = Math.max(1, window.devicePixelRatio || 1);
+            const rect =
+                typeof canvas.getBoundingClientRect === "function"
+                    ? canvas.getBoundingClientRect()
+                    : null;
+            const displayScale =
+                rect && rect.width > 0
+                    ? (rect.width * dpr) / worldWidth
+                    : dpr;
+            const renderScale = clamp(Math.max(dpr, displayScale), 1, 3);
+            const targetWidth = Math.round(worldWidth * renderScale);
+            const targetHeight = Math.round(worldHeight * renderScale);
+
+            if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+                canvas.width = targetWidth;
+                canvas.height = targetHeight;
+            }
+        }
+
         function draw() {
+            syncCanvasResolution();
+            const scaleX = canvas.width / worldWidth;
+            const scaleY = canvas.height / worldHeight;
+            context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = "high";
+
             context.save();
 
             if (shakeTimer > 0 && !paused) {
@@ -3024,6 +3090,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             document.removeEventListener("keydown", handleKeyDown);
             document.removeEventListener("keyup", handleKeyUp);
             window.removeEventListener("blur", handleWindowBlur);
+            window.removeEventListener("resize", draw);
             canvas.removeEventListener("pointerdown", handleCanvasPointerDown);
             modeField.select.removeEventListener("change", handleModeChange);
             difficultyField.select.removeEventListener(
@@ -3055,6 +3122,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         document.addEventListener("keydown", handleKeyDown);
         document.addEventListener("keyup", handleKeyUp);
         window.addEventListener("blur", handleWindowBlur);
+        window.addEventListener("resize", draw);
         canvas.addEventListener("pointerdown", handleCanvasPointerDown);
         modeField.select.addEventListener("change", handleModeChange);
         difficultyField.select.addEventListener(
