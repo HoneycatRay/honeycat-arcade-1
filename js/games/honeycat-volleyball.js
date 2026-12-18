@@ -2700,7 +2700,34 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             context.fillText(subtitle, worldWidth / 2, cardY + 100);
         }
 
+        function syncCanvasResolution() {
+            const dpr = Math.max(1, window.devicePixelRatio || 1);
+            const rect =
+                typeof canvas.getBoundingClientRect === "function"
+                    ? canvas.getBoundingClientRect()
+                    : null;
+            const displayScale =
+                rect && rect.width > 0
+                    ? (rect.width * dpr) / worldWidth
+                    : dpr;
+            const renderScale = clamp(Math.max(dpr, displayScale), 1, 3);
+            const targetWidth = Math.round(worldWidth * renderScale);
+            const targetHeight = Math.round(worldHeight * renderScale);
+
+            if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+                canvas.width = targetWidth;
+                canvas.height = targetHeight;
+            }
+        }
+
         function draw() {
+            syncCanvasResolution();
+            const scaleX = canvas.width / worldWidth;
+            const scaleY = canvas.height / worldHeight;
+            context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = "high";
+
             context.save();
 
             if (shakeTimer > 0 && !paused) {
@@ -2972,6 +2999,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             document.removeEventListener("keydown", handleKeyDown);
             document.removeEventListener("keyup", handleKeyUp);
             window.removeEventListener("blur", handleWindowBlur);
+            window.removeEventListener("resize", draw);
             canvas.removeEventListener("pointerdown", handleCanvasPointerDown);
             modeField.select.removeEventListener("change", handleModeChange);
             difficultyField.select.removeEventListener(
@@ -3003,6 +3031,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         document.addEventListener("keydown", handleKeyDown);
         document.addEventListener("keyup", handleKeyUp);
         window.addEventListener("blur", handleWindowBlur);
+        window.addEventListener("resize", draw);
         canvas.addEventListener("pointerdown", handleCanvasPointerDown);
         modeField.select.addEventListener("change", handleModeChange);
         difficultyField.select.addEventListener(
