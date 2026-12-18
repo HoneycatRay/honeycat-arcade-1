@@ -42,7 +42,51 @@ window.MiniArcadeGames.game2048 = {
         </p>
     `,
 
+    getInstructions() {
+        const isEn =
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.getLanguage === "function" &&
+            window.MiniArcadeI18n.getLanguage() === "en";
+
+        if (isEn) {
+            return `
+        <p><strong>Objective</strong></p>
+
+        <p>
+            Merge matching number tiles to reach 2048.
+            You can keep playing even after reaching 2048;
+            the game ends when no valid moves remain.
+        </p>
+
+        <p><strong>Controls</strong></p>
+
+        <ul>
+            <li>↑ ↓ ← → or W A S D: Slide tiles</li>
+            <li>Space: Pause / Resume</li>
+            <li>Touch devices: Swipe on the board or use the directional buttons below</li>
+        </ul>
+
+        <p><strong>Scoring</strong></p>
+
+        <p>
+            Each merge adds the resulting tile value to your score.
+            Your result is saved when the game ends.
+        </p>
+    `;
+        }
+
+        return this.instructions;
+    },
+
     launch(container, api) {
+        function isEn() {
+            return (
+                window.MiniArcadeI18n &&
+                typeof window.MiniArcadeI18n.getLanguage === "function" &&
+                window.MiniArcadeI18n.getLanguage() === "en"
+            );
+        }
+
         const boardSize = 4;
         const targetValue = 2048;
         const prefersReducedMotion = window.matchMedia(
@@ -58,14 +102,22 @@ window.MiniArcadeGames.game2048 = {
         wrapper.className = "game-2048";
         boardElement.className = "board-2048";
         boardElement.setAttribute("role", "grid");
-        boardElement.setAttribute("aria-label", "2048 遊戲棋盤");
+        boardElement.setAttribute(
+            "aria-label",
+            isEn() ? "2048 game board" : "2048 遊戲棋盤"
+        );
 
         statusElement.className = "game-2048-status";
         statusElement.setAttribute("aria-live", "polite");
-        statusElement.textContent = "使用方向鍵、WASD 或滑動棋盤移動";
+        statusElement.textContent = isEn()
+            ? "Use arrow keys, WASD, or swipe the board to move"
+            : "使用方向鍵、WASD 或滑動棋盤移動";
 
         controlsElement.className = "game-2048-controls";
-        controlsElement.setAttribute("aria-label", "2048 輔助方向控制");
+        controlsElement.setAttribute(
+            "aria-label",
+            isEn() ? "2048 directional controls" : "2048 輔助方向控制"
+        );
 
         for (let index = 0; index < boardSize * boardSize; index++) {
             const cell = document.createElement("div");
@@ -152,10 +204,10 @@ window.MiniArcadeGames.game2048 = {
             controlsElement.appendChild(button);
         }
 
-        createDirectionButton("↑", "up", "is-up", "向上滑動方塊");
-        createDirectionButton("←", "left", "is-left", "向左滑動方塊");
-        createDirectionButton("↓", "down", "is-down", "向下滑動方塊");
-        createDirectionButton("→", "right", "is-right", "向右滑動方塊");
+        createDirectionButton("↑", "up", "is-up", isEn() ? "Slide tiles up" : "向上滑動方塊");
+        createDirectionButton("←", "left", "is-left", isEn() ? "Slide tiles left" : "向左滑動方塊");
+        createDirectionButton("↓", "down", "is-down", isEn() ? "Slide tiles down" : "向下滑動方塊");
+        createDirectionButton("→", "right", "is-right", isEn() ? "Slide tiles right" : "向右滑動方塊");
 
         function createEmptyBoard() {
             return Array.from(
@@ -219,7 +271,7 @@ window.MiniArcadeGames.game2048 = {
                 cell.dataset.value = value === 0 ? "0" : String(value);
                 cell.setAttribute(
                     "aria-label",
-                    value === 0 ? "空格" : String(value)
+                    value === 0 ? (isEn() ? "Empty" : "空格") : String(value)
                 );
             });
 
@@ -379,11 +431,13 @@ window.MiniArcadeGames.game2048 = {
                 board.some(row => row.includes(targetValue))
             ) {
                 hasWon = true;
-                statusElement.textContent =
-                    "達成 2048！你可以繼續挑戰更高數字。";
+                statusElement.textContent = isEn()
+                    ? "2048 reached! Keep going for an even higher score."
+                    : "達成 2048！你可以繼續挑戰更高數字。";
             } else if (!hasWon) {
-                statusElement.textContent =
-                    "使用方向鍵、WASD 或滑動棋盤移動";
+                statusElement.textContent = isEn()
+                    ? "Use arrow keys, WASD, or swipe the board to move"
+                    : "使用方向鍵、WASD 或滑動棋盤移動";
             }
 
             addRandomTile();
@@ -425,8 +479,9 @@ window.MiniArcadeGames.game2048 = {
         function finishGame() {
             gameOver = true;
             clearPointerState();
-            statusElement.textContent =
-                `遊戲結束，最終分數 ${score}。按 WASD 重新開始。`;
+            statusElement.textContent = isEn()
+                ? `Game over! Final score ${score}. Press WASD to restart.`
+                : `遊戲結束，最終分數 ${score}。按 WASD 重新開始。`;
             api.recordScore(score);
         }
 
@@ -442,10 +497,14 @@ window.MiniArcadeGames.game2048 = {
             }
 
             statusElement.textContent = paused
-                ? "已暫停"
+                ? (isEn() ? "Paused" : "已暫停")
                 : hasWon
-                    ? "達成 2048！你可以繼續挑戰更高數字。"
-                    : "使用方向鍵、WASD 或滑動棋盤移動";
+                    ? (isEn()
+                        ? "2048 reached! Keep going for an even higher score."
+                        : "達成 2048！你可以繼續挑戰更高數字。")
+                    : (isEn()
+                        ? "Use arrow keys, WASD, or swipe the board to move"
+                        : "使用方向鍵、WASD 或滑動棋盤移動");
 
             render();
         }

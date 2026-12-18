@@ -65,11 +65,28 @@ window.MiniArcadeUtils = (() => {
         right: "▶"
     };
 
+    function isEnglishLocale() {
+        return (
+            typeof window !== "undefined" &&
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.getLanguage === "function" &&
+            window.MiniArcadeI18n.getLanguage() === "en"
+        );
+    }
+
     const DEFAULT_DPAD_ARIA_LABELS = {
-        up: "上",
-        down: "下",
-        left: "左",
-        right: "右"
+        get up() {
+            return isEnglishLocale() ? "Up" : "上";
+        },
+        get down() {
+            return isEnglishLocale() ? "Down" : "下";
+        },
+        get left() {
+            return isEnglishLocale() ? "Left" : "左";
+        },
+        get right() {
+            return isEnglishLocale() ? "Right" : "右";
+        }
     };
 
     function supportsPointerEvents() {
@@ -701,7 +718,9 @@ window.MiniArcadeUtils = (() => {
         const label =
             typeof safeOptions.label === "string" && safeOptions.label.trim()
                 ? safeOptions.label.trim()
-                : "方向鍵";
+                : isEnglishLocale()
+                    ? "D-Pad"
+                    : "方向鍵";
         const extraClassName =
             typeof safeOptions.className === "string"
                 ? safeOptions.className.trim()

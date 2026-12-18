@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>回報與建議 - Honeycat Arcade</title>
+    <title data-i18n="suggestion.pageTitle">回報與建議 - Honeycat Arcade</title>
     <meta
         name="theme-color"
         content="#f5f5f7"
@@ -23,7 +23,7 @@
 </head>
 <body>
     <header class="app-header">
-        <a class="suggestion-back-link" href="index.html">← 返回遊戲庫</a>
+        <a class="suggestion-back-link" href="index.html" data-i18n="suggestion.back">← 返回遊戲庫</a>
         <div class="header-actions">
             <button
                 id="themeButton"
@@ -31,28 +31,30 @@
                 type="button"
                 title="切換主題"
                 aria-label="切換主題"
+                data-i18n-title="header.theme"
+                data-i18n-aria-label="header.theme"
             >◐</button>
         </div>
     </header>
 
     <main class="suggestion-main">
         <section class="suggestion-intro" aria-labelledby="suggestionTitle">
-            <span class="eyebrow">HELP US IMPROVE</span>
-            <h1 id="suggestionTitle">回報問題或分享新點子</h1>
-            <p>遇到遊戲問題，或有想玩的新功能嗎？告訴我們。</p>
+            <span class="eyebrow" data-i18n="suggestion.eyebrow">HELP US IMPROVE</span>
+            <h1 id="suggestionTitle" data-i18n="suggestion.heading">回報問題或分享新點子</h1>
+            <p data-i18n="suggestion.subtitle">遇到遊戲問題，或有想玩的新功能嗎？告訴我們。</p>
         </section>
 
         <form id="suggestionForm" class="suggestion-form">
             <div class="suggestion-field">
-                <label for="suggestionType">回報類型 <span aria-hidden="true">*</span></label>
+                <label for="suggestionType"><span data-i18n="suggestion.typeLabel">回報類型</span> <span aria-hidden="true">*</span></label>
                 <select id="suggestionType" name="type" required>
-                    <option value="問題回報">回報問題</option>
-                    <option value="新功能建議">建議新功能</option>
+                    <option value="問題回報" data-i18n="suggestion.typeBug">回報問題</option>
+                    <option value="新功能建議" data-i18n="suggestion.typeFeature">建議新功能</option>
                 </select>
             </div>
 
             <div class="suggestion-field">
-                <label for="suggestionTitleInput">標題 <span aria-hidden="true">*</span></label>
+                <label for="suggestionTitleInput"><span data-i18n="suggestion.titleLabel">標題</span> <span aria-hidden="true">*</span></label>
                 <input
                     id="suggestionTitleInput"
                     name="title"
@@ -60,38 +62,40 @@
                     maxlength="120"
                     autocomplete="off"
                     placeholder="用一句話描述"
+                    data-i18n-placeholder="suggestion.titlePlaceholder"
                     required
                 >
             </div>
 
             <div class="suggestion-field">
-                <label for="suggestionGame">相關遊戲 <span class="field-optional">選填</span></label>
+                <label for="suggestionGame"><span data-i18n="suggestion.gameLabel">相關遊戲</span> <span class="field-optional" data-i18n="suggestion.optional">選填</span></label>
                 <select id="suggestionGame" name="game">
-                    <option value="">不指定 / 整個平台</option>
-                    <option value="貪吃蛇">貪吃蛇</option>
-                    <option value="2048">2048</option>
-                    <option value="踩地雷">踩地雷</option>
-                    <option value="俄羅斯方塊">俄羅斯方塊</option>
-                    <option value="Flappy Sky">Flappy Sky</option>
-                    <option value="Drive Ahead!">Drive Ahead!</option>
-                    <option value="蜂蜜貓打排球">蜂蜜貓打排球</option>
+                    <option value="" data-i18n="suggestion.gameNone">不指定 / 整個平台</option>
+                    <option value="貪吃蛇" data-i18n="game.snake.name">貪吃蛇</option>
+                    <option value="2048" data-i18n="game.2048.name">2048</option>
+                    <option value="踩地雷" data-i18n="game.minesweeper.name">踩地雷</option>
+                    <option value="俄羅斯方塊" data-i18n="game.tetris.name">俄羅斯方塊</option>
+                    <option value="Flappy Sky" data-i18n="game.flappy-sky.name">Flappy Sky</option>
+                    <option value="Drive Ahead!" data-i18n="game.drive-ahead.name">Drive Ahead!</option>
+                    <option value="蜂蜜貓打排球" data-i18n="game.honeycat-volleyball.name">蜂蜜貓打排球</option>
                 </select>
             </div>
 
             <div class="suggestion-field">
-                <label for="suggestionMessage">詳細描述 <span aria-hidden="true">*</span></label>
+                <label for="suggestionMessage"><span data-i18n="suggestion.messageLabel">詳細描述</span> <span aria-hidden="true">*</span></label>
                 <textarea
                     id="suggestionMessage"
                     name="message"
                     rows="6"
                     maxlength="3000"
                     placeholder="請描述遇到的情況，或你希望新增的功能。"
+                    data-i18n-placeholder="suggestion.messagePlaceholder"
                     required
                 ></textarea>
             </div>
 
             <div class="suggestion-field">
-                <label for="suggestionEmail">聯絡 Email <span class="field-optional">選填</span></label>
+                <label for="suggestionEmail"><span data-i18n="suggestion.emailLabel">聯絡 Email</span> <span class="field-optional" data-i18n="suggestion.optional">選填</span></label>
                 <input
                     id="suggestionEmail"
                     name="email"
@@ -99,18 +103,19 @@
                     maxlength="254"
                     autocomplete="email"
                     placeholder="若希望收到回覆，請留下 Email"
+                    data-i18n-placeholder="suggestion.emailPlaceholder"
                 >
             </div>
 
-            <p class="suggestion-privacy-note">
+            <p class="suggestion-privacy-note" data-i18n="suggestion.privacyNote">
                 提交後，內容會傳送至 Formspree 以供專案維護者接收；請勿填寫密碼或其他敏感資訊。
             </p>
 
             <div class="suggestion-submit-row">
-                <button id="suggestionSubmit" class="primary-button" type="submit" disabled>
+                <button id="suggestionSubmit" class="primary-button" type="submit" disabled data-i18n="suggestion.submit">
                     送出回報
                 </button>
-                <p id="suggestionStatus" class="suggestion-status" role="status" aria-live="polite">
+                <p id="suggestionStatus" class="suggestion-status" role="status" aria-live="polite" data-i18n="suggestion.statusNotConfigured">
                     回報服務尚未設定。設定 Formspree endpoint 後即可送出。
                 </p>
             </div>
@@ -120,6 +125,7 @@
     <footer id="siteFooter" class="site-footer"></footer>
 
     <script src="js/storage.js"></script>
+    <script src="js/i18n.js"></script>
     <script src="js/footer.js"></script>
     <script src="js/suggestion.js"></script>
 </body>

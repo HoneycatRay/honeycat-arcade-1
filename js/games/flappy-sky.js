@@ -36,7 +36,43 @@ window.MiniArcadeGames.flappySky = {
         </ul>
     `,
 
+    getInstructions() {
+        const isEn =
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.getLanguage === "function" &&
+            window.MiniArcadeI18n.getLanguage() === "en";
+
+        if (isEn) {
+            return `
+        <p><strong>Objective</strong></p>
+
+        <p>
+            Guide the bird through the gaps between pipes. Each pipe pair cleared scores 1 point;
+            hitting a pipe or the ground ends the game.
+        </p>
+
+        <p><strong>Controls</strong></p>
+
+        <ul>
+            <li>Space, ↑, or W: Flap wings</li>
+            <li>Click, tap the canvas, or press the mobile Flap button: Flap wings</li>
+            <li>Top Pause button: Pause / Resume</li>
+        </ul>
+    `;
+        }
+
+        return this.instructions;
+    },
+
     launch(container, api) {
+        function isEn() {
+            return (
+                window.MiniArcadeI18n &&
+                typeof window.MiniArcadeI18n.getLanguage === "function" &&
+                window.MiniArcadeI18n.getLanguage() === "en"
+            );
+        }
+
         const worldWidth = 480;
         const worldHeight = 640;
         const groundHeight = 58;
@@ -61,7 +97,7 @@ window.MiniArcadeGames.flappySky = {
 
         if (!context) {
             throw new Error(
-                "Honeycat Arcade：瀏覽器無法建立 Flappy Sky 畫布。"
+                "Honeycat Arcade: Unable to create Flappy Sky canvas."
             );
         }
 
@@ -73,18 +109,24 @@ window.MiniArcadeGames.flappySky = {
         canvas.setAttribute("role", "img");
         canvas.setAttribute(
             "aria-label",
-            "Flappy Sky 遊戲畫面，點擊或按空白鍵飛行"
+            isEn()
+                ? "Flappy Sky game canvas, click or press Space to fly"
+                : "Flappy Sky 遊戲畫面，點擊或按空白鍵飛行"
         );
 
         statusElement.className = "flappy-sky-status";
         statusElement.setAttribute("aria-live", "polite");
-        statusElement.textContent =
-            "點擊畫面或按空白鍵開始飛行";
+        statusElement.textContent = isEn()
+            ? "Click the canvas or press Space to start flying"
+            : "點擊畫面或按空白鍵開始飛行";
 
         flapButton.className = "flappy-sky-flap-button";
         flapButton.type = "button";
-        flapButton.textContent = "拍動翅膀";
-        flapButton.setAttribute("aria-label", "拍動翅膀起飛或跳躍");
+        flapButton.textContent = isEn() ? "Flap" : "拍動翅膀";
+        flapButton.setAttribute(
+            "aria-label",
+            isEn() ? "Flap wings to fly or jump" : "拍動翅膀起飛或跳躍"
+        );
 
         wrapper.appendChild(canvas);
         wrapper.appendChild(statusElement);
@@ -129,8 +171,9 @@ window.MiniArcadeGames.flappySky = {
             pipes.push(createPipe(worldWidth + 70));
             api.markGameInProgress?.();
             api.updateScore(score);
-            statusElement.textContent =
-                "穿越水管之間的空隙，避開水管與地面。";
+            statusElement.textContent = isEn()
+                ? "Fly through the gaps between pipes and avoid pipes and the ground."
+                : "穿越水管之間的空隙，避開水管與地面。";
         }
 
         function flap() {
@@ -202,8 +245,9 @@ window.MiniArcadeGames.flappySky = {
             }
 
             state = "game-over";
-            statusElement.textContent =
-                `遊戲結束，通過 ${score} 組水管。按空白鍵重新開始，或點擊畫面再試一次。`;
+            statusElement.textContent = isEn()
+                ? `Game over! Cleared ${score} pipe pairs. Press Space to restart, or click to try again.`
+                : `遊戲結束，通過 ${score} 組水管。按空白鍵重新開始，或點擊畫面再試一次。`;
             api.recordScore(score);
         }
 
@@ -235,8 +279,9 @@ window.MiniArcadeGames.flappySky = {
                     pipe.passed = true;
                     score++;
                     api.updateScore(score);
-                    statusElement.textContent =
-                        `目前分數 ${score}，繼續穿越水管！`;
+                    statusElement.textContent = isEn()
+                        ? `Score ${score}—keep flying through the pipes!`
+                        : `目前分數 ${score}，繼續穿越水管！`;
                 }
 
                 if (hasCollision(pipe)) {
@@ -578,17 +623,23 @@ window.MiniArcadeGames.flappySky = {
             if (state === "ready") {
                 drawMessage(
                     "Flappy Sky",
-                    "點擊或按空白鍵，讓小鳥起飛"
+                    isEn()
+                        ? "Click or press Space to take flight"
+                        : "點擊或按空白鍵，讓小鳥起飛"
                 );
             } else if (paused) {
                 drawMessage(
-                    "已暫停",
-                    "使用平台暫停按鈕繼續"
+                    isEn() ? "Paused" : "已暫停",
+                    isEn()
+                        ? "Use the top Pause button to resume"
+                        : "使用平台暫停按鈕繼續"
                 );
             } else if (state === "game-over") {
                 drawMessage(
-                    "遊戲結束",
-                    `通過 ${score} 組水管 · 按空白鍵重新開始`
+                    isEn() ? "Game Over" : "遊戲結束",
+                    isEn()
+                        ? `Cleared ${score} pipes · Press Space to restart`
+                        : `通過 ${score} 組水管 · 按空白鍵重新開始`
                 );
             }
         }
@@ -746,12 +797,16 @@ window.MiniArcadeGames.flappySky = {
 
             if (paused) {
                 stopAnimation();
-                statusElement.textContent = "已暫停";
+                statusElement.textContent = isEn() ? "Paused" : "已暫停";
             } else {
                 statusElement.textContent =
                     state === "ready"
-                        ? "點擊畫面或按空白鍵開始飛行"
-                        : "穿越水管之間的空隙，避開水管與地面。";
+                        ? (isEn()
+                            ? "Click the canvas or press Space to start flying"
+                            : "點擊畫面或按空白鍵開始飛行")
+                        : (isEn()
+                            ? "Fly through the gaps between pipes and avoid pipes and the ground."
+                            : "穿越水管之間的空隙，避開水管與地面。");
                 startAnimation();
             }
 

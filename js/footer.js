@@ -47,7 +47,7 @@
         </div>
         <div class="site-footer__bottom">
             <div class="site-footer__container site-footer__bottom-inner">
-                <p class="footer-copyright">Copyright © 2026 Ray Wang. 版權所有 All Rights Reserved</p>
+                <p class="footer-copyright" data-i18n="footer.copyright">Copyright © 2026 Ray Wang. 版權所有 All Rights Reserved</p>
                 <a
                     class="footer-social__link"
                     href="https://github.com/HoneycatRay"

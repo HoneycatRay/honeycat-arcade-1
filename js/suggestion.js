@@ -29,6 +29,24 @@
         }
     }
 
+    function t(key, params) {
+        if (
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.t === "function"
+        ) {
+            return window.MiniArcadeI18n.t(key, params);
+        }
+
+        return key;
+    }
+
+    if (
+        window.MiniArcadeI18n &&
+        typeof window.MiniArcadeI18n.applyTranslations === "function"
+    ) {
+        window.MiniArcadeI18n.applyTranslations(document);
+    }
+
     const endpoint = getFormspreeEndpoint(formspreeEndpoint);
 
     if (form && submitButton && status) {
@@ -36,7 +54,7 @@
             submitButton.disabled = false;
             status.textContent = "";
         } else if (formspreeEndpoint) {
-            status.textContent = "Formspree endpoint 格式無效，請檢查設定。";
+            status.textContent = t("suggestion.statusInvalidEndpoint");
             status.classList.add("is-error");
         }
 
@@ -44,7 +62,7 @@
             event.preventDefault();
 
             if (!endpoint) {
-                status.textContent = "回報服務尚未設定，目前無法送出。";
+                status.textContent = t("suggestion.statusUnavailable");
                 status.classList.add("is-error");
                 return;
             }
@@ -55,7 +73,7 @@
             const type = String(formData.get("type") || "").trim();
 
             if (!title || !message) {
-                status.textContent = "請填寫標題與詳細描述。";
+                status.textContent = t("suggestion.statusMissingFields");
                 status.classList.add("is-error");
                 return;
             }
@@ -66,7 +84,7 @@
 
             submitButton.disabled = true;
             status.classList.remove("is-error");
-            status.textContent = "正在送出…";
+            status.textContent = t("suggestion.statusSending");
 
             try {
                 const response = await fetch(endpoint, {
@@ -78,14 +96,14 @@
                 });
 
                 if (!response.ok) {
-                    throw new Error(`Formspree 回應錯誤（${response.status}）。`);
+                    throw new Error(`Formspree error (${response.status}).`);
                 }
 
                 form.reset();
-                status.textContent = "已送出，謝謝你的回報！";
+                status.textContent = t("suggestion.statusSuccess");
             } catch (error) {
-                console.error("Honeycat Arcade：回報表單送出失敗。", error);
-                status.textContent = "送出失敗，請檢查網路連線後再試一次。";
+                console.error("Honeycat Arcade: failed to submit feedback form.", error);
+                status.textContent = t("suggestion.statusError");
                 status.classList.add("is-error");
             } finally {
                 submitButton.disabled = false;
@@ -109,10 +127,12 @@
         function applyTheme(theme, persist = false) {
             document.documentElement.dataset.theme = theme;
             themeButton.textContent = theme === "dark" ? "☀" : "◐";
-            themeButton.setAttribute(
-                "aria-label",
-                theme === "dark" ? "切換為淺色模式" : "切換為深色模式"
-            );
+            const themeLabel =
+                theme === "dark"
+                    ? t("header.themeToLight")
+                    : t("header.themeToDark");
+            themeButton.setAttribute("aria-label", themeLabel);
+            themeButton.setAttribute("title", themeLabel);
 
             if (
                 persist &&

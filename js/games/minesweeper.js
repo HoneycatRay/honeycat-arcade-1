@@ -43,14 +43,63 @@ window.MiniArcadeGames.minesweeper = {
         </p>
     `,
 
+    getInstructions() {
+        const isEn =
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.getLanguage === "function" &&
+            window.MiniArcadeI18n.getLanguage() === "en";
+
+        if (isEn) {
+            return `
+        <p><strong>Objective</strong></p>
+
+        <p>
+            Reveal every safe tile on the board—you don't need to flag every mine to win.
+            Easy is 9 × 9 with 10 mines, Normal is 16 × 16 with 40 mines,
+            and Hard is 30 × 16 with 99 mines. Your first revealed tile is always safe.
+        </p>
+
+        <p><strong>Controls</strong></p>
+
+        <ul>
+            <li>Click a tile: Reveal tile</li>
+            <li>Right-click, long-press on touch devices, or switch to "Mode: Flag" then click: Toggle flag</li>
+            <li>Arrow keys or WASD: Move focus; Enter / Space: Act on focused tile</li>
+            <li>Use the top Pause button to pause the timer and board</li>
+        </ul>
+
+        <p><strong>Scoring</strong></p>
+
+        <p>
+            Each safe tile revealed scores 10 points, with a speed bonus on victory.
+            Your score is saved when the game ends.
+        </p>
+    `;
+        }
+
+        return this.instructions;
+    },
+
     launch(container, api) {
+        function isEn() {
+            return (
+                window.MiniArcadeI18n &&
+                typeof window.MiniArcadeI18n.getLanguage === "function" &&
+                window.MiniArcadeI18n.getLanguage() === "en"
+            );
+        }
+
         const difficultySetting =
             "miniArcade_minesweeper_difficulty";
         const difficulties = {
-            easy: { label: "簡單", rows: 9, columns: 9, mines: 10 },
-            normal: { label: "普通", rows: 16, columns: 16, mines: 40 },
-            hard: { label: "困難", rows: 30, columns: 16, mines: 99 }
+            easy: { label: "簡單", labelEn: "Easy", rows: 9, columns: 9, mines: 10 },
+            normal: { label: "普通", labelEn: "Normal", rows: 16, columns: 16, mines: 40 },
+            hard: { label: "困難", labelEn: "Hard", rows: 30, columns: 16, mines: 99 }
         };
+        function getDiffLabel(diffKey) {
+            const d = difficulties[diffKey];
+            return isEn() ? d.labelEn : d.label;
+        }
         const savedDifficulty =
             window.MiniArcadeStorage.getSetting(difficultySetting);
         let difficulty =
@@ -89,40 +138,51 @@ window.MiniArcadeGames.minesweeper = {
         toolbarMode.className = "minesweeper-toolbar-mode";
 
         difficultyLabel.className = "minesweeper-difficulty-label";
-        difficultyLabel.textContent = "難度";
+        difficultyLabel.textContent = isEn() ? "Difficulty" : "難度";
         difficultyLabel.htmlFor = "minesweeperDifficulty";
 
         difficultySelect.className = "minesweeper-difficulty-select";
         difficultySelect.id = "minesweeperDifficulty";
-        difficultySelect.setAttribute("aria-label", "踩地雷難度");
+        difficultySelect.setAttribute(
+            "aria-label",
+            isEn() ? "Minesweeper difficulty" : "踩地雷難度"
+        );
 
         Object.entries(difficulties).forEach(([value, option]) => {
             const element = document.createElement("option");
 
             element.value = value;
-            element.textContent = option.label;
+            element.textContent = isEn() ? option.labelEn : option.label;
             difficultySelect.appendChild(element);
         });
         difficultySelect.value = difficulty;
 
         flagButton.className = "secondary-button minesweeper-flag-toggle";
         flagButton.type = "button";
-        flagButton.textContent = "模式：翻開";
+        flagButton.textContent = isEn() ? "Mode: Reveal" : "模式：翻開";
         flagButton.setAttribute("aria-pressed", "false");
 
         mineCounter.className = "minesweeper-mine-counter";
         mineCounter.setAttribute("aria-live", "polite");
 
         timerDisplay.className = "minesweeper-timer";
-        timerDisplay.setAttribute("aria-label", "經過時間");
+        timerDisplay.setAttribute(
+            "aria-label",
+            isEn() ? "Elapsed time" : "經過時間"
+        );
 
         boardElement.className = "minesweeper-board";
         boardElement.setAttribute("role", "grid");
-        boardElement.setAttribute("aria-label", "踩地雷遊戲棋盤");
+        boardElement.setAttribute(
+            "aria-label",
+            isEn() ? "Minesweeper board" : "踩地雷遊戲棋盤"
+        );
 
         statusElement.className = "minesweeper-status";
         statusElement.setAttribute("aria-live", "polite");
-        statusElement.textContent = "翻開安全格，並留意周圍的數字。";
+        statusElement.textContent = isEn()
+            ? "Reveal safe tiles and watch the surrounding numbers."
+            : "翻開安全格，並留意周圍的數字。";
 
         difficultyField.appendChild(difficultyLabel);
         difficultyField.appendChild(difficultySelect);
@@ -358,19 +418,31 @@ window.MiniArcadeGames.minesweeper = {
                 element.textContent = "×";
             }
 
-            const description = cell.isRevealed
-                ? cell.isMine
-                    ? "地雷"
-                    : cell.adjacentMines === 0
-                        ? "空白安全格"
-                        : `${cell.adjacentMines} 顆相鄰地雷`
-                : cell.isFlagged
-                    ? "已標記地雷"
-                    : "未翻開";
+            const description = isEn()
+                ? (cell.isRevealed
+                    ? cell.isMine
+                        ? "mine"
+                        : cell.adjacentMines === 0
+                            ? "empty safe tile"
+                            : `${cell.adjacentMines} adjacent mines`
+                    : cell.isFlagged
+                        ? "flagged mine"
+                        : "unrevealed")
+                : (cell.isRevealed
+                    ? cell.isMine
+                        ? "地雷"
+                        : cell.adjacentMines === 0
+                            ? "空白安全格"
+                            : `${cell.adjacentMines} 顆相鄰地雷`
+                    : cell.isFlagged
+                        ? "已標記地雷"
+                        : "未翻開");
 
             element.setAttribute(
                 "aria-label",
-                `第 ${row} 列，第 ${column} 欄，${description}`
+                isEn()
+                    ? `Row ${row}, Column ${column}, ${description}`
+                    : `第 ${row} 列，第 ${column} 欄，${description}`
             );
         }
 
@@ -379,16 +451,19 @@ window.MiniArcadeGames.minesweeper = {
                 renderCell(index);
             });
 
-            mineCounter.textContent =
-                `剩餘地雷 ${mineCount - flaggedCount}`;
+            mineCounter.textContent = isEn()
+                ? `Mines left ${mineCount - flaggedCount}`
+                : `剩餘地雷 ${mineCount - flaggedCount}`;
             boardElement.setAttribute(
                 "aria-label",
-                `踩地雷 ${boardRows} 乘 ${boardColumns} 棋盤，${difficulties[difficulty].label}難度`
+                isEn()
+                    ? `Minesweeper ${boardRows} by ${boardColumns} board, ${getDiffLabel(difficulty)} difficulty`
+                    : `踩地雷 ${boardRows} 乘 ${boardColumns} 棋盤，${getDiffLabel(difficulty)}難度`
             );
 
             flagButton.textContent = flagMode
-                ? "模式：插旗 ⚑"
-                : "模式：翻開";
+                ? (isEn() ? "Mode: Flag ⚑" : "模式：插旗 ⚑")
+                : (isEn() ? "Mode: Reveal" : "模式：翻開");
             flagButton.setAttribute(
                 "aria-pressed",
                 String(flagMode)
@@ -520,11 +595,13 @@ window.MiniArcadeGames.minesweeper = {
                 );
 
                 finalScore += timeBonus;
-                statusElement.textContent =
-                    `全部安全格都找到了！用時 ${formatTime(getElapsedSeconds())}，獎勵 ${timeBonus} 分。按 R 重新開始。`;
+                statusElement.textContent = isEn()
+                    ? `All safe tiles found! Time ${formatTime(getElapsedSeconds())}, bonus ${timeBonus} pts. Press R to restart.`
+                    : `全部安全格都找到了！用時 ${formatTime(getElapsedSeconds())}，獎勵 ${timeBonus} 分。按 R 重新開始。`;
             } else {
-                statusElement.textContent =
-                    `踩到地雷了。本局翻開 ${revealedSafeCount} 格安全格。按 R 重新開始。`;
+                statusElement.textContent = isEn()
+                    ? `Hit a mine! Revealed ${revealedSafeCount} safe tiles. Press R to restart.`
+                    : `踩到地雷了。本局翻開 ${revealedSafeCount} 格安全格。按 R 重新開始。`;
             }
 
             api.updateScore(finalScore);
@@ -744,8 +821,9 @@ window.MiniArcadeGames.minesweeper = {
             startedAt = null;
             pausedAt = null;
             pausedDuration = 0;
-            statusElement.textContent =
-                `${difficulties[difficulty].label}難度：新棋盤已開始。翻開安全格，並留意周圍的數字。`;
+            statusElement.textContent = isEn()
+                ? `${getDiffLabel(difficulty)} difficulty: New board ready. Reveal safe tiles and watch the surrounding numbers.`
+                : `${getDiffLabel(difficulty)}難度：新棋盤已開始。翻開安全格，並留意周圍的數字。`;
             createCells();
             render();
             updateTimerDisplay();
